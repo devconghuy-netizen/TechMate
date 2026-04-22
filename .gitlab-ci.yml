@@ -1,0 +1,37 @@
+stages:
+  - build
+
+default:
+  image: node:20
+  cache:
+    key:
+      files:
+        - backend/package-lock.json
+        - frontend/package-lock.json
+    paths:
+      - backend/node_modules/
+      - frontend/node_modules/
+
+build_backend:
+  stage: build
+  before_script:
+    - cd backend
+    - npm ci
+  script:
+    - npm run build
+  artifacts:
+    paths:
+      - backend/dist/
+    expire_in: 1 week
+
+build_frontend:
+  stage: build
+  before_script:
+    - cd frontend
+    - npm ci
+  script:
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/.next/
+    expire_in: 1 week
