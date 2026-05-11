@@ -20,8 +20,12 @@ async function bootstrap() {
       'http://localhost:3001',
       'http://localhost:5173',
       'http://localhost:8080',
+      'https://tech-mate-rouge.vercel.app',
+      /\.vercel\.app$/,
     ],
     credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
   app.useGlobalPipes(
