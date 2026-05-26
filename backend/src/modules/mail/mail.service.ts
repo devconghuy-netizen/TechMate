@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Resend } from 'resend';
 import * as nodemailer from 'nodemailer';
+import * as dns from 'dns';
 
 @Injectable()
 export class MailService implements OnModuleInit {
@@ -20,7 +21,11 @@ export class MailService implements OnModuleInit {
           user: process.env.SMTP_USER,
           pass: process.env.SMTP_PASS,
         },
-      });
+        // Override DNS lookup để ép IPv4 — Render free tier chặn IPv6
+        lookup: (hostname: string, options: any, cb: any) => {
+          dns.lookup(hostname, { ...options, family: 4 }, cb);
+        },
+      } as any);
       this.logger.log(`✅ Mail: dùng SMTP (${smtpHost})`);
     } else {
       this.smtpTransporter = null;
