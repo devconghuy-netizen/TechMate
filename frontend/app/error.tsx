@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { useLanguage } from "../contexts/LanguageContext";
 
 export default function Error({
   error,
@@ -10,6 +11,9 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { lang } = useLanguage();
+  const isVi = lang === "vi";
+
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -20,22 +24,24 @@ export default function Error({
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-100">
           <span className="text-3xl">⚠️</span>
         </div>
-        <h1 className="text-2xl font-bold text-gray-900">Đã xảy ra lỗi</h1>
+        <h1 className="text-2xl font-bold text-gray-900">
+          {isVi ? "Đã xảy ra lỗi" : "Something went wrong"}
+        </h1>
         <p className="mt-2 text-sm text-gray-500">
-          {error.message || "Đã có lỗi không mong muốn xảy ra."}
+          {error.message || (isVi ? "Đã có lỗi không mong muốn xảy ra." : "An unexpected error occurred.")}
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <button
             onClick={reset}
             className="rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700"
           >
-            Thử lại
+            {isVi ? "Thử lại" : "Try again"}
           </button>
           <Link
             href="/products"
             className="rounded-lg bg-gray-100 px-5 py-2.5 font-semibold text-gray-700 hover:bg-gray-200"
           >
-            Về trang chủ
+            {isVi ? "Về trang chủ" : "Go home"}
           </Link>
         </div>
       </div>

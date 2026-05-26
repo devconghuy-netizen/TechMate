@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { verifyOtp, resendOtp, saveAuth } from "../../lib/auth";
+import { useLanguage } from "../../contexts/LanguageContext";
 
 function maskEmail(email: string): string {
   const [local, domain] = email.split("@");
@@ -21,11 +22,11 @@ function maskEmail(email: string): string {
 const OTP_LENGTH = 6;
 const COOLDOWN_SECONDS = 60;
 
-// ---- inner component (cần Suspense vì dùng useSearchParams) ----
 function VerifyEmailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email") ?? "";
+  const { t } = useLanguage();
 
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(""));
   const [error, setError] = useState("");
@@ -38,24 +39,20 @@ function VerifyEmailContent() {
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  // Redirect về register nếu không có email trong URL
   useEffect(() => {
     if (!email) router.replace("/register");
   }, [email, router]);
 
-  // Focus ô đầu tiên khi trang load
   useEffect(() => {
     inputRefs.current[0]?.focus();
   }, []);
 
-  // Đếm ngược cooldown gửi lại
   useEffect(() => {
     if (countdown <= 0) return;
     const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
     return () => clearTimeout(timer);
   }, [countdown]);
 
-  // Gọi API verify — nhận otp string trực tiếp để tránh đọc state cũ
   async function submitVerify(otpCode: string) {
     if (otpCode.length < OTP_LENGTH) return;
     setError("");
@@ -66,7 +63,7 @@ function VerifyEmailContent() {
       saveAuth(data);
       setTimeout(() => router.push("/products"), 1200);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Xác thực thất bại");
+      setError(err instanceof Error ? err.message : t.common.failed);
       setDigits(Array(OTP_LENGTH).fill(""));
       setTimeout(() => inputRefs.current[0]?.focus(), 50);
     } finally {
@@ -85,7 +82,6 @@ function VerifyEmailContent() {
       inputRefs.current[index + 1]?.focus();
     }
 
-    // Auto-submit khi nhập số cuối
     if (digit && index === OTP_LENGTH - 1 && newDigits.every((d) => d !== "")) {
       submitVerify(newDigits.join(""));
     }
@@ -104,7 +100,6 @@ function VerifyEmailContent() {
       setDigits(pasted.split(""));
       setError("");
       inputRefs.current[OTP_LENGTH - 1]?.focus();
-      // Auto-submit ngay sau paste đủ 6 số
       submitVerify(pasted);
     }
   }
@@ -116,12 +111,12 @@ function VerifyEmailContent() {
     setResendLoading(true);
     try {
       await resendOtp({ email });
-      setResendMsg("Mã OTP mới đã được gửi đến email của bạn");
+      setResendMsg(t.verify.resend);
       setCountdown(COOLDOWN_SECONDS);
       setDigits(Array(OTP_LENGTH).fill(""));
       setTimeout(() => inputRefs.current[0]?.focus(), 50);
     } catch (err) {
-      setResendMsg(err instanceof Error ? err.message : "Gửi lại thất bại");
+      setResendMsg(err instanceof Error ? err.message : t.common.failed);
     } finally {
       setResendLoading(false);
     }
@@ -133,7 +128,6 @@ function VerifyEmailContent() {
     <main className="min-h-screen flex items-center justify-center bg-gray-100 px-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow">
 
-        {/* Header */}
         <div className="text-center">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-blue-100">
             <svg className="h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -141,30 +135,27 @@ function VerifyEmailContent() {
                 d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Xác thực email</h1>
-          <p className="mt-2 text-sm text-gray-500">Mã OTP đã được gửi đến</p>
+          <h1 className="text-2xl font-bold text-gray-900">{t.verify.title}</h1>
+          <p className="mt-2 text-sm text-gray-500">{t.verify.subtitle}</p>
           <p className="mt-1 font-semibold text-blue-600 text-sm">{maskEmail(email)}</p>
         </div>
 
-        {/* Success */}
         {success && (
           <div className="mt-6 rounded-lg bg-green-50 border border-green-200 p-4 text-center">
-            <p className="font-semibold text-green-700">Xác thực thành công!</p>
-            <p className="mt-1 text-sm text-green-600">Đang chuyển hướng...</p>
+            <p className="font-semibold text-green-700">{t.verify.success}</p>
+            <p className="mt-1 text-sm text-green-600">{t.common.loading}</p>
           </div>
         )}
 
-        {/* Error */}
         {error && !success && (
           <div className="mt-4 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-600 text-center">
             {error}
           </div>
         )}
 
-        {/* Resend message */}
         {resendMsg && !error && (
           <div className={`mt-4 rounded-lg p-3 text-sm text-center border ${
-            resendMsg.includes("đã được gửi")
+            resendMsg === t.verify.resend
               ? "bg-green-50 border-green-200 text-green-700"
               : "bg-red-50 border-red-200 text-red-600"
           }`}>
@@ -174,7 +165,6 @@ function VerifyEmailContent() {
 
         {!success && (
           <>
-            {/* 6 ô OTP */}
             <div className="mt-8 flex justify-center gap-3">
               {digits.map((digit, i) => (
                 <input
@@ -190,20 +180,14 @@ function VerifyEmailContent() {
                   disabled={loading}
                   className={`h-14 w-12 rounded-xl border-2 text-center text-xl font-bold outline-none transition-all
                     disabled:bg-gray-50 disabled:cursor-not-allowed
-                    ${digit
-                      ? "border-blue-500 bg-blue-50 text-blue-700"
-                      : "border-gray-300 text-gray-900"
-                    }
+                    ${digit ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-300 text-gray-900"}
                     focus:border-blue-500 focus:ring-2 focus:ring-blue-100`}
                 />
               ))}
             </div>
 
-            <p className="mt-3 text-center text-xs text-gray-400">
-              Mã có hiệu lực trong 10 phút • Nhập xong tự động xác thực
-            </p>
+            <p className="mt-3 text-center text-xs text-gray-400">{t.verify.validity}</p>
 
-            {/* Nút Xác thực (manual) */}
             <button
               onClick={() => submitVerify(digits.join(""))}
               disabled={!otpComplete || loading}
@@ -216,18 +200,17 @@ function VerifyEmailContent() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                   </svg>
-                  Đang xác thực...
+                  {t.verify.verifying}
                 </span>
               ) : (
-                "Xác thực"
+                t.verify.enterOtp
               )}
             </button>
 
-            {/* Gửi lại */}
             <div className="mt-4 text-center">
               {countdown > 0 ? (
                 <span className="text-sm text-gray-400">
-                  Gửi lại mã sau{" "}
+                  {t.verify.resend}{" "}
                   <span className="font-semibold tabular-nums">{countdown}s</span>
                 </span>
               ) : (
@@ -237,14 +220,14 @@ function VerifyEmailContent() {
                   disabled={resendLoading}
                   className="text-sm font-medium text-blue-600 hover:text-blue-700 disabled:text-gray-400 disabled:cursor-not-allowed"
                 >
-                  {resendLoading ? "Đang gửi..." : "Gửi lại mã"}
+                  {resendLoading ? t.verify.sending : t.verify.resend}
                 </button>
               )}
             </div>
 
             <div className="mt-6 border-t pt-4 text-center">
               <a href="/register" className="text-sm text-gray-500 hover:text-gray-700">
-                ← Quay lại đăng ký
+                ← {t.verify.back}
               </a>
             </div>
           </>
@@ -254,13 +237,12 @@ function VerifyEmailContent() {
   );
 }
 
-// ---- page export: bắt buộc bọc Suspense vì VerifyEmailContent dùng useSearchParams ----
 export default function VerifyEmailPage() {
   return (
     <Suspense
       fallback={
         <main className="min-h-screen flex items-center justify-center bg-gray-100">
-          <div className="text-gray-500 text-sm">Đang tải...</div>
+          <div className="text-gray-500 text-sm">...</div>
         </main>
       }
     >

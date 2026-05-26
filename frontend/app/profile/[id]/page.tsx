@@ -11,6 +11,7 @@ import { SkeletonProductGrid } from "../../../components/Skeleton";
 import { EmptyState } from "../../../components/EmptyState";
 import type { Review, ReviewStats } from "../../../types/review";
 import type { Product } from "../../../types/product";
+import { useLanguage } from "../../../contexts/LanguageContext";
 
 function Avatar({ name, avatarUrl, size }: { name: string; avatarUrl?: string | null; size: "lg" | "xl" }) {
   const dim = size === "xl" ? "h-24 w-24 text-3xl" : "h-16 w-16 text-xl";
@@ -55,6 +56,7 @@ function StarDisplay({ rating }: { rating: number }) {
 export default function SellerProfilePage() {
   const { id } = useParams();
   const sellerId = id as string;
+  const { t } = useLanguage();
 
   const [user, setUser] = useState<User | null>(null);
   const [stats, setStats] = useState<ReviewStats | null>(null);
@@ -109,7 +111,7 @@ export default function SellerProfilePage() {
   }
 
   if (!user) {
-    return <p className="p-8 text-gray-500">Seller not found.</p>;
+    return <p className="p-8 text-gray-500">{t.profile.sellerNotFound}</p>;
   }
 
   const maxCount =
@@ -132,7 +134,7 @@ export default function SellerProfilePage() {
 
               {user.createdAt && (
                 <p className="mt-1 text-xs text-gray-400">
-                  Member since{" "}
+                  {t.profile.memberSince}{" "}
                   {new Date(user.createdAt).toLocaleDateString("vi-VN", {
                     year: "numeric",
                     month: "long",
@@ -147,7 +149,7 @@ export default function SellerProfilePage() {
                     {stats.averageRating.toFixed(1)}
                   </span>
                   <span className="text-sm text-gray-400">
-                    · {stats.totalReviews} reviews
+                    · {stats.totalReviews} {t.productDetail.reviews.toLowerCase()}
                   </span>
                 </div>
               )}
@@ -158,7 +160,7 @@ export default function SellerProfilePage() {
         {/* ── Rating stats ─────────────────────────────────────────────────── */}
         {stats && stats.totalReviews > 0 && (
           <div className="rounded-2xl bg-white p-6 shadow">
-            <h2 className="mb-5 text-xl font-bold text-gray-800">Rating Overview</h2>
+            <h2 className="mb-5 text-xl font-bold text-gray-800">{t.profile.ratingOverview}</h2>
 
             <div className="flex flex-col gap-6 md:flex-row">
               {/* Big number */}
@@ -167,7 +169,7 @@ export default function SellerProfilePage() {
                   {stats.averageRating.toFixed(1)}
                 </span>
                 <StarDisplay rating={stats.averageRating} />
-                <span className="mt-1 text-sm text-gray-500">{stats.totalReviews} reviews</span>
+                <span className="mt-1 text-sm text-gray-500">{stats.totalReviews} {t.productDetail.reviews.toLowerCase()}</span>
               </div>
 
               {/* Distribution */}
@@ -198,14 +200,14 @@ export default function SellerProfilePage() {
         {/* ── Products ─────────────────────────────────────────────────────── */}
         <div>
           <h2 className="mb-4 text-xl font-bold text-gray-800">
-            Products ({products.length})
+            {t.nav.products} ({products.length})
           </h2>
 
           {products.length === 0 ? (
             <EmptyState
               icon="📦"
-              title="Người bán chưa có sản phẩm nào"
-              description="Hiện tại chưa có sản phẩm đang hoạt động."
+              title={t.profile.noActiveProducts}
+              description={t.profile.noActiveProductsDesc}
             />
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -220,7 +222,7 @@ export default function SellerProfilePage() {
                       />
                     ) : (
                       <div className="flex h-36 items-center justify-center rounded-lg bg-gray-100 text-gray-400 text-sm">
-                        No image
+                        {t.common.noImage}
                       </div>
                     )}
                     <p className="mt-2 font-semibold text-gray-900 text-sm line-clamp-1">{p.title}</p>
@@ -239,14 +241,14 @@ export default function SellerProfilePage() {
         {/* ── Reviews ──────────────────────────────────────────────────────── */}
         <div>
           <h2 className="mb-4 text-xl font-bold text-gray-800">
-            Reviews ({reviews.length})
+            {t.productDetail.reviews} ({reviews.length})
           </h2>
 
           {reviews.length === 0 ? (
             <EmptyState
               icon="⭐"
-              title="Chưa có đánh giá nào"
-              description="Người bán này chưa nhận được đánh giá nào."
+              title={t.productDetail.noReviews}
+              description={t.profile.noSellerReviewsDesc}
             />
           ) : (
             <div className="space-y-4">

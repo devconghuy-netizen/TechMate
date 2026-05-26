@@ -12,11 +12,13 @@ import {
 import { getCategories } from "../../../../lib/categories";
 import type { Product, ProductImage, Category } from "../../../../types/product";
 import { requireAuth } from "../../../../lib/requireAuth";
+import { useLanguage } from "../../../../contexts/LanguageContext";
 
 export default function EditProductPage() {
   const { id } = useParams();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { t } = useLanguage();
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -86,7 +88,7 @@ export default function EditProductPage() {
           operatingSystem: product.techSpecs?.operatingSystem ?? "",
         });
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load product");
+        setError(err instanceof Error ? err.message : t.products.cannotLoadProduct);
       } finally {
         setPageLoading(false);
       }
@@ -104,13 +106,13 @@ export default function EditProductPage() {
   // ── Image actions (immediate, not tied to form submit) ──────────────────────
 
   async function handleDeleteImage(imageId: string) {
-    if (!window.confirm("Delete this image?")) return;
+    if (!window.confirm(t.products.deleteImageConfirm)) return;
     setImageError("");
     try {
       await deleteProductImage(id as string, imageId);
       setImages((prev) => prev.filter((img) => img.id !== imageId));
     } catch (err) {
-      setImageError(err instanceof Error ? err.message : "Delete image failed");
+      setImageError(err instanceof Error ? err.message : t.common.failed);
     }
   }
 
@@ -122,7 +124,7 @@ export default function EditProductPage() {
         prev.map((img) => ({ ...img, isPrimary: img.id === imageId })),
       );
     } catch (err) {
-      setImageError(err instanceof Error ? err.message : "Set primary failed");
+      setImageError(err instanceof Error ? err.message : t.common.failed);
     }
   }
 
@@ -138,7 +140,7 @@ export default function EditProductPage() {
       setNewFiles([]);
       if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (err) {
-      setImageError(err instanceof Error ? err.message : "Upload failed");
+      setImageError(err instanceof Error ? err.message : t.common.failed);
     } finally {
       setUploadLoading(false);
     }
@@ -176,7 +178,7 @@ export default function EditProductPage() {
       });
       router.push("/products/my");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Update product failed");
+      setError(err instanceof Error ? err.message : t.common.error);
     } finally {
       setLoading(false);
     }
@@ -203,12 +205,12 @@ export default function EditProductPage() {
   return (
     <main className="min-h-screen bg-gray-100 p-8">
       <div className="mx-auto max-w-3xl rounded-2xl bg-white p-8 shadow">
-        <h1 className="text-3xl font-bold">Edit Product</h1>
-        <p className="mt-2 text-gray-500">Update your product information</p>
+        <h1 className="text-3xl font-bold">{t.products.editProduct}</h1>
+        <p className="mt-2 text-gray-500">{t.products.updateInfo}</p>
 
         {/* ── Image management ─────────────────────────────────────────────── */}
         <div className="mt-6">
-          <h2 className="text-xl font-semibold">Product Images</h2>
+          <h2 className="text-xl font-semibold">{t.products.manageImages}</h2>
 
           {imageError && (
             <p className="mt-2 text-sm text-red-600">{imageError}</p>
@@ -228,7 +230,7 @@ export default function EditProductPage() {
 
                   {img.isPrimary && (
                     <span className="absolute left-0 top-0 rounded-br-lg rounded-tl-lg bg-blue-500 px-1.5 py-0.5 text-xs font-bold text-white">
-                      Primary
+                      {t.products.main}
                     </span>
                   )}
 
@@ -236,7 +238,7 @@ export default function EditProductPage() {
                     {!img.isPrimary && (
                       <button
                         type="button"
-                        title="Set as primary"
+                        title={t.products.main}
                         onClick={() => handleSetPrimary(img.id)}
                         className="text-xs text-yellow-300 hover:text-yellow-100"
                       >
@@ -245,7 +247,7 @@ export default function EditProductPage() {
                     )}
                     <button
                       type="button"
-                      title="Delete image"
+                      title={t.products.delete}
                       onClick={() => handleDeleteImage(img.id)}
                       className="ml-auto text-xs text-red-300 hover:text-red-100"
                     >
@@ -256,13 +258,13 @@ export default function EditProductPage() {
               ))}
             </div>
           ) : (
-            <p className="mt-2 text-sm text-gray-400">No images yet.</p>
+            <p className="mt-2 text-sm text-gray-400">{t.products.noImages}</p>
           )}
 
           {/* Upload new images */}
           <div className="mt-4 rounded-lg border border-dashed border-gray-300 p-4">
             <label className="mb-2 block text-sm font-medium text-gray-700">
-              Add Images
+              {t.products.addImages}
             </label>
             <input
               ref={fileInputRef}
@@ -273,7 +275,7 @@ export default function EditProductPage() {
               className="w-full text-sm"
             />
             <p className="mt-1 text-xs text-gray-400">
-              JPEG, PNG, WEBP · Max 5MB each · Select multiple files at once
+              JPEG, PNG, WEBP · Max 5MB each
             </p>
 
             {newFiles.length > 0 && (
@@ -284,8 +286,8 @@ export default function EditProductPage() {
                 className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
               >
                 {uploadLoading
-                  ? "Uploading..."
-                  : `Upload ${newFiles.length} image${newFiles.length > 1 ? "s" : ""}`}
+                  ? t.products.uploading
+                  : `${t.products.uploadImages} (${newFiles.length})`}
               </button>
             )}
           </div>
@@ -301,7 +303,7 @@ export default function EditProductPage() {
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <input
             className="w-full rounded-lg border px-4 py-3"
-            placeholder="Title"
+            placeholder={t.products.nameRequired}
             value={form.title}
             onChange={(e) => updateField("title", e.target.value)}
             required
@@ -309,7 +311,7 @@ export default function EditProductPage() {
 
           <textarea
             className="w-full rounded-lg border px-4 py-3"
-            placeholder="Description"
+            placeholder={t.products.description}
             value={form.description}
             onChange={(e) => updateField("description", e.target.value)}
           />
@@ -317,7 +319,7 @@ export default function EditProductPage() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <input
               className="rounded-lg border px-4 py-3"
-              placeholder="Price"
+              placeholder={t.products.priceRequired}
               type="number"
               min="0"
               value={form.price}
@@ -326,7 +328,7 @@ export default function EditProductPage() {
             />
             <input
               className="rounded-lg border px-4 py-3"
-              placeholder="Currency"
+              placeholder={t.products.currency}
               value={form.currency}
               onChange={(e) => updateField("currency", e.target.value)}
             />
@@ -337,18 +339,18 @@ export default function EditProductPage() {
             value={form.condition}
             onChange={(e) => updateField("condition", e.target.value)}
           >
-            <option value="new">New</option>
-            <option value="like_new">Like new</option>
-            <option value="used">Used</option>
+            <option value="new">{t.products.conditionNew}</option>
+            <option value="like_new">{t.products.conditionLikeNew}</option>
+            <option value="used">{t.products.conditionUsed}</option>
           </select>
 
           {/* Discount section */}
           <div className="rounded-xl border border-orange-200 bg-orange-50 p-4 space-y-3">
-            <h2 className="font-semibold text-orange-700">Khuyến mãi (tùy chọn)</h2>
+            <h2 className="font-semibold text-orange-700">{t.products.promotionOptional}</h2>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Giảm giá (%)
+                  {t.products.discountPercent}
                 </label>
                 <input
                   className="w-full rounded-lg border px-4 py-2.5 text-sm"
@@ -361,7 +363,7 @@ export default function EditProductPage() {
                 />
                 {form.price && form.discountPercent && Number(form.discountPercent) > 0 && (
                   <p className="mt-1 text-xs text-orange-600">
-                    Giá sau giảm:{" "}
+                    {t.products.priceAfterDiscount}:{" "}
                     <span className="font-semibold">
                       {Math.round(Number(form.price) * (1 - Number(form.discountPercent) / 100)).toLocaleString("vi-VN")} {form.currency}
                     </span>
@@ -370,11 +372,11 @@ export default function EditProductPage() {
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Điều kiện giảm giá
+                  {t.products.discountConditionOptional}
                 </label>
                 <input
                   className="w-full rounded-lg border px-4 py-2.5 text-sm"
-                  placeholder="vd. Thanh toán MoMo, mua kèm phụ kiện..."
+                  placeholder={t.products.discountConditionPlaceholder}
                   value={form.discountCondition}
                   onChange={(e) => updateField("discountCondition", e.target.value)}
                 />
@@ -385,13 +387,13 @@ export default function EditProductPage() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <input
               className="rounded-lg border px-4 py-3"
-              placeholder="Brand"
+              placeholder={t.products.brand}
               value={form.brand}
               onChange={(e) => updateField("brand", e.target.value)}
             />
             <input
               className="rounded-lg border px-4 py-3"
-              placeholder="Model name"
+              placeholder={t.products.modelName}
               value={form.modelName}
               onChange={(e) => updateField("modelName", e.target.value)}
             />
@@ -399,13 +401,13 @@ export default function EditProductPage() {
 
           <input
             className="w-full rounded-lg border px-4 py-3"
-            placeholder="Location"
+            placeholder={t.products.location}
             value={form.location}
             onChange={(e) => updateField("location", e.target.value)}
           />
 
           <div>
-            <label className="mb-2 block font-semibold">Category</label>
+            <label className="mb-2 block font-semibold">{t.products.category}</label>
             {categories.length > 0 ? (
               <select
                 className="w-full rounded-lg border px-4 py-3"
@@ -413,7 +415,7 @@ export default function EditProductPage() {
                 onChange={(e) => updateField("categoryId", e.target.value)}
                 required
               >
-                <option value="">-- Select category --</option>
+                <option value="">{t.products.selectCategory}</option>
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
                     {cat.name}
@@ -423,7 +425,7 @@ export default function EditProductPage() {
             ) : (
               <input
                 className="w-full rounded-lg border px-4 py-3"
-                placeholder="Category ID"
+                placeholder={t.products.category}
                 value={form.categoryId}
                 onChange={(e) => updateField("categoryId", e.target.value)}
                 required
@@ -431,19 +433,19 @@ export default function EditProductPage() {
             )}
           </div>
 
-          <h2 className="pt-4 text-xl font-semibold">Tech Specs</h2>
-          <p className="text-sm text-gray-400">Leave blank any fields that don't apply.</p>
+          <h2 className="pt-4 text-xl font-semibold">{t.products.techSpecs}</h2>
+          <p className="text-sm text-gray-400">{t.products.techSpecsOptional}</p>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {(
               [
-                ["cpu", "CPU"],
-                ["ram", "RAM"],
-                ["storage", "Storage"],
-                ["gpu", "GPU"],
-                ["screen", "Screen"],
-                ["battery", "Battery"],
-                ["operatingSystem", "Operating System"],
+                ["cpu", t.products.cpu],
+                ["ram", t.products.ram],
+                ["storage", t.products.storage],
+                ["gpu", t.products.gpu],
+                ["screen", t.products.screen],
+                ["battery", t.products.battery],
+                ["operatingSystem", t.products.os],
               ] as const
             ).map(([name, label]) => (
               <input
@@ -462,13 +464,13 @@ export default function EditProductPage() {
               onClick={() => router.back()}
               className="flex-1 rounded-lg border px-4 py-3 font-semibold text-gray-700 hover:bg-gray-50"
             >
-              Cancel
+              {t.common.cancel}
             </button>
             <button
               disabled={loading}
               className="flex-1 rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
             >
-              {loading ? "Saving..." : "Save Changes"}
+              {loading ? t.products.saving : t.products.saveChanges}
             </button>
           </div>
         </form>

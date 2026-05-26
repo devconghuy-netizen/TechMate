@@ -3,24 +3,29 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getProducts, calcDiscountedPrice } from "../../lib/products";
 import { getCategories } from "../../lib/categories";
 import { toggleWishlist, getWishlist } from "../../lib/wishlist";
 import type { Product, ProductListResponse, Category } from "../../types/product";
+import { useLanguage } from "../../contexts/LanguageContext";
 
 const LIMIT = 12;
 
-function conditionLabel(c: string) {
-  if (c === "new") return "Mới";
-  if (c === "like_new") return "Như mới";
-  if (c === "used") return "Đã qua sử dụng";
-  return c;
-}
-
 export default function ProductsPage() {
+  const { t } = useLanguage();
+  const router = useRouter();
+
+  function conditionLabel(c: string) {
+    if (c === "new") return t.products.conditionNew;
+    if (c === "like_new") return t.products.conditionLikeNew;
+    if (c === "used") return t.products.conditionUsed;
+    return c;
+  }
   const [products, setProducts] = useState<Product[]>([]);
   const [meta, setMeta] = useState<ProductListResponse["meta"] | null>(null);
   const [wishlistIds, setWishlistIds] = useState<Set<string>>(new Set());
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -53,6 +58,7 @@ export default function ProductsPage() {
   }, []);
 
   useEffect(() => {
+    setIsLoggedIn(!!localStorage.getItem("accessToken"));
     setWishlistIds(new Set(getWishlist().map((p) => p.id)));
   }, []);
 
@@ -107,6 +113,10 @@ export default function ProductsPage() {
   function handleToggleWishlist(e: React.MouseEvent, product: Product) {
     e.preventDefault();
     e.stopPropagation();
+    if (!isLoggedIn) {
+      router.push("/login");
+      return;
+    }
     const isNow = toggleWishlist(product);
     setWishlistIds((prev) => {
       const next = new Set(prev);
@@ -123,21 +133,15 @@ export default function ProductsPage() {
     <main className="min-h-screen bg-gray-100 p-6">
       <div className="mx-auto max-w-7xl">
         {/* Page header */}
-        <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-3xl font-bold text-gray-900">TechMate Products</h1>
-          <Link
-            href="/products/create"
-            className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700"
-          >
-            + Đăng sản phẩm
-          </Link>
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold text-gray-900">TechMate {t.products.title}</h1>
         </div>
 
         <div className="flex gap-6 items-start">
           {/* ── Sidebar filter ── */}
           <aside className="w-64 shrink-0 rounded-xl bg-white p-5 shadow">
             <div className="mb-4 flex items-center justify-between">
-              <span className="font-bold text-gray-800">Bộ lọc</span>
+              <span className="font-bold text-gray-800">{t.products.filters}</span>
               {activeCount > 0 && (
                 <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs font-bold text-white">
                   {activeCount}
@@ -148,9 +152,9 @@ export default function ProductsPage() {
             <div className="space-y-4">
               {/* Search */}
               <div>
-                <label className={labelClass}>Tìm kiếm</label>
+                <label className={labelClass}>{t.products.search}</label>
                 <input
-                  placeholder="Tên sản phẩm..."
+                  placeholder={t.products.searchPlaceholder}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleApply()}
@@ -160,13 +164,13 @@ export default function ProductsPage() {
 
               {/* Category */}
               <div>
-                <label className={labelClass}>Danh mục</label>
+                <label className={labelClass}>{t.products.category}</label>
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
                   className={inputClass}
                 >
-                  <option value="">Tất cả danh mục</option>
+                  <option value="">{t.products.allCategories}</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -177,22 +181,22 @@ export default function ProductsPage() {
 
               {/* Condition */}
               <div>
-                <label className={labelClass}>Tình trạng</label>
+                <label className={labelClass}>{t.products.condition}</label>
                 <select
                   value={condition}
                   onChange={(e) => setCondition(e.target.value)}
                   className={inputClass}
                 >
-                  <option value="">Tất cả</option>
-                  <option value="new">Mới</option>
-                  <option value="like_new">Như mới</option>
-                  <option value="used">Đã qua sử dụng</option>
+                  <option value="">{t.products.allConditions}</option>
+                  <option value="new">{t.products.conditionNew}</option>
+                  <option value="like_new">{t.products.conditionLikeNew}</option>
+                  <option value="used">{t.products.conditionUsed}</option>
                 </select>
               </div>
 
               {/* Price range */}
               <div>
-                <label className={labelClass}>Khoảng giá (VND)</label>
+                <label className={labelClass}>{t.products.priceRange}</label>
                 <div className="flex gap-2">
                   <input
                     placeholder="Từ"
@@ -215,7 +219,7 @@ export default function ProductsPage() {
 
               {/* Location */}
               <div>
-                <label className={labelClass}>Địa điểm</label>
+                <label className={labelClass}>{t.products.location}</label>
                 <input
                   placeholder="TP. Hồ Chí Minh..."
                   value={location}
@@ -227,7 +231,7 @@ export default function ProductsPage() {
 
               {/* Brand */}
               <div>
-                <label className={labelClass}>Thương hiệu</label>
+                <label className={labelClass}>{t.products.brand}</label>
                 <input
                   placeholder="Apple, Samsung..."
                   value={brand}
@@ -244,14 +248,14 @@ export default function ProductsPage() {
                 onClick={handleApply}
                 className="w-full rounded-lg bg-blue-600 py-2 font-semibold text-white hover:bg-blue-700"
               >
-                Áp dụng
+                {t.products.apply}
               </button>
               {activeCount > 0 && (
                 <button
                   onClick={handleReset}
                   className="w-full rounded-lg bg-gray-100 py-2 font-semibold text-gray-700 hover:bg-gray-200"
                 >
-                  Xóa bộ lọc
+                  {t.products.clearFilters}
                 </button>
               )}
             </div>
@@ -262,7 +266,7 @@ export default function ProductsPage() {
             {/* Result count bar */}
             <div className="mb-4 rounded-xl bg-white px-4 py-3 shadow">
               <span className="text-sm text-gray-500">
-                {loading ? "Đang tải..." : `${meta?.total ?? 0} sản phẩm`}
+                {loading ? t.common.loading : `${meta?.total ?? 0} ${t.products.title.toLowerCase()}`}
               </span>
             </div>
 
@@ -323,13 +327,13 @@ export default function ProductsPage() {
               </div>
             ) : products.length === 0 ? (
               <div className="rounded-xl bg-white p-12 text-center shadow">
-                <p className="text-gray-400 text-lg">Không tìm thấy sản phẩm nào.</p>
+                <p className="text-gray-400 text-lg">{t.products.noProducts}</p>
                 {activeCount > 0 && (
                   <button
                     onClick={handleReset}
                     className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
                   >
-                    Xóa bộ lọc
+                    {t.products.clearFilters}
                   </button>
                 )}
               </div>
@@ -350,7 +354,7 @@ export default function ProductsPage() {
                             />
                           ) : (
                             <div className="flex h-full items-center justify-center text-gray-400 text-sm">
-                              No image
+                              {t.common.noImage}
                             </div>
                           )}
                         </div>
@@ -431,7 +435,7 @@ export default function ProductsPage() {
                   }}
                   className="rounded-lg bg-white px-4 py-2 font-semibold shadow disabled:opacity-40"
                 >
-                  ← Trước
+                  ← {t.common.previous}
                 </button>
                 <span className="font-semibold text-gray-700">
                   {meta.page} / {meta.totalPages}
@@ -445,7 +449,7 @@ export default function ProductsPage() {
                   }}
                   className="rounded-lg bg-white px-4 py-2 font-semibold shadow disabled:opacity-40"
                 >
-                  Tiếp →
+                  {t.common.next} →
                 </button>
               </div>
             )}

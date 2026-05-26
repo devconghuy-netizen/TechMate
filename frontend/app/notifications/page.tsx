@@ -10,8 +10,10 @@ import {
 import type { Notification } from "../../lib/notifications";
 import type { PaginationMeta } from "../../types/product";
 import { SkeletonNotificationRow } from "../../components/Skeleton";
+import { useLanguage } from "../../contexts/LanguageContext";
 
 export default function NotificationsPage() {
+  const { t } = useLanguage();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [page, setPage] = useState(1);
@@ -79,10 +81,10 @@ export default function NotificationsPage() {
       <div className="mx-auto max-w-3xl">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold">Thông báo</h1>
+            <h1 className="text-3xl font-bold">{t.notifications.title}</h1>
             {unreadCount > 0 && (
               <p className="mt-1 text-sm text-gray-500">
-                {unreadCount} thông báo chưa đọc
+                {unreadCount} {t.notifications.unread}
               </p>
             )}
           </div>
@@ -93,7 +95,7 @@ export default function NotificationsPage() {
               disabled={markingAll}
               className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
             >
-              {markingAll ? "Đang xử lý..." : "Mark all as read"}
+              {markingAll ? t.common.loading : t.notifications.markAllRead}
             </button>
           )}
         </div>
@@ -101,7 +103,7 @@ export default function NotificationsPage() {
         <div className="mt-6 overflow-hidden rounded-xl bg-white shadow">
           {notifications.length === 0 ? (
             <p className="p-8 text-center text-gray-500">
-              Không có thông báo nào.
+              {t.notifications.noNotifications}
             </p>
           ) : (
             <ul className="divide-y">
@@ -120,15 +122,11 @@ export default function NotificationsPage() {
 
                   <div className="min-w-0 flex-1">
                     {n.title && (
-                      <p
-                        className={`text-sm ${!n.isRead ? "font-semibold text-gray-900" : "font-medium text-gray-700"}`}
-                      >
+                      <p className={`text-sm ${!n.isRead ? "font-semibold text-gray-900" : "font-medium text-gray-700"}`}>
                         {n.title}
                       </p>
                     )}
-                    <p
-                      className={`text-sm ${!n.isRead ? "text-gray-800" : "text-gray-500"}`}
-                    >
+                    <p className={`text-sm ${!n.isRead ? "text-gray-800" : "text-gray-500"}`}>
                       {n.body ?? n.message ?? n.type}
                     </p>
                     <p className="mt-1 text-xs text-gray-400">
@@ -148,11 +146,11 @@ export default function NotificationsPage() {
               onClick={() => setPage((prev) => prev - 1)}
               className="rounded-lg bg-white px-4 py-2 font-semibold shadow disabled:opacity-50"
             >
-              Previous
+              {t.common.previous}
             </button>
 
             <span className="font-semibold">
-              Page {meta.page} / {meta.totalPages}
+              {t.common.page} {meta.page} / {meta.totalPages}
             </span>
 
             <button
@@ -160,7 +158,7 @@ export default function NotificationsPage() {
               onClick={() => setPage((prev) => prev + 1)}
               className="rounded-lg bg-white px-4 py-2 font-semibold shadow disabled:opacity-50"
             >
-              Next
+              {t.common.next}
             </button>
           </div>
         )}

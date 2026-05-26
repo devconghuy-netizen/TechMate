@@ -5,8 +5,10 @@ import Link from "next/link";
 import { getWishlist, removeFromWishlist } from "../../lib/wishlist";
 import type { Product } from "../../types/product";
 import { EmptyState } from "../../components/EmptyState";
+import { useLanguage } from "../../contexts/LanguageContext";
 
 export default function WishlistPage() {
+  const { t } = useLanguage();
   const [items, setItems] = useState<Product[]>([]);
 
   useEffect(() => {
@@ -23,9 +25,9 @@ export default function WishlistPage() {
       <div className="mx-auto max-w-6xl">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold">Wishlist</h1>
+            <h1 className="text-3xl font-bold">{t.wishlist.title}</h1>
             <p className="mt-1 text-gray-500">
-              {items.length} saved {items.length === 1 ? "product" : "products"}
+              {items.length} {t.wishlist.saved} {items.length === 1 ? t.wishlist.item : t.wishlist.items}
             </p>
           </div>
 
@@ -33,7 +35,7 @@ export default function WishlistPage() {
             href="/products"
             className="rounded-lg bg-white px-4 py-2 font-semibold text-gray-700 shadow hover:bg-gray-50"
           >
-            Browse Products
+            {t.wishlist.browse}
           </Link>
         </div>
 
@@ -41,9 +43,9 @@ export default function WishlistPage() {
           <div className="mt-10">
             <EmptyState
               icon="♡"
-              title="Wishlist của bạn đang trống"
-              description="Nhấn ♡ trên bất kỳ sản phẩm nào để lưu vào đây."
-              action={{ label: "Khám phá sản phẩm", href: "/products" }}
+              title={t.wishlist.empty}
+              description={t.wishlist.emptyHint}
+              action={{ label: t.wishlist.browse, href: "/products" }}
             />
           </div>
         ) : (
@@ -62,7 +64,7 @@ export default function WishlistPage() {
                     />
                   ) : (
                     <div className="flex h-48 items-center justify-center rounded-lg bg-gray-200 text-gray-400">
-                      No image
+                      {t.common.noImage}
                     </div>
                   )}
 
@@ -74,11 +76,10 @@ export default function WishlistPage() {
                   <p className="text-sm text-gray-400">{p.condition}</p>
                 </Link>
 
-                {/* Remove button */}
                 <button
                   type="button"
                   onClick={() => handleRemove(p.id)}
-                  title="Remove from wishlist"
+                  title={t.productDetail.removeWishlist}
                   className="absolute right-6 top-6 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 shadow-md transition hover:scale-110"
                 >
                   <span className="text-lg leading-none text-red-500">♥</span>

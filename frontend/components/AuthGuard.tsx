@@ -3,7 +3,23 @@
 import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, useEffect, useState } from "react";
 
-const PUBLIC_PATHS = ["/login", "/register", "/verify-email"];
+// Pages where logged-in users should be redirected away (to /products)
+const AUTH_ONLY_PAGES = ["/login", "/register", "/verify-email"];
+
+// Pages that require authentication — everything else is guest-accessible
+function isProtectedPath(pathname: string): boolean {
+  if (pathname.startsWith("/chat")) return true;
+  if (pathname.startsWith("/orders")) return true;
+  if (pathname.startsWith("/notifications")) return true;
+  if (pathname.startsWith("/wishlist")) return true;
+  if (pathname.startsWith("/admin")) return true;
+  if (pathname === "/profile") return true;
+  if (pathname === "/products/my") return true;
+  if (pathname === "/products/create") return true;
+  // /products/[id]/edit
+  if (/^\/products\/[^/]+\/edit$/.test(pathname)) return true;
+  return false;
+}
 
 export default function AuthGuard({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -13,14 +29,14 @@ export default function AuthGuard({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const token = localStorage.getItem("accessToken");
-    const isPublicPage = PUBLIC_PATHS.includes(pathname);
+    const isAuthPage = AUTH_ONLY_PAGES.includes(pathname);
 
-    if (!token && !isPublicPage) {
+    if (!token && isProtectedPath(pathname)) {
       router.push("/login");
       return;
     }
 
-    if (token && isPublicPage) {
+    if (token && isAuthPage) {
       router.push("/products");
       return;
     }
@@ -29,7 +45,7 @@ export default function AuthGuard({ children }: { children: ReactNode }) {
   }, [pathname, router]);
 
   if (checking) {
-    return <div className="p-8">Loading...</div>;
+    return <div className="p-8" />;
   }
 
   return <>{children}</>;

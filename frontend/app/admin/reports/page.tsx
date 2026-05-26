@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import {
   dismissReport,
   getAdminReports,
@@ -10,6 +10,7 @@ import {
 import type { AdminReport } from "../../../lib/reports";
 import type { PaginationMeta } from "../../../types/product";
 import { SkeletonTableRows } from "../../../components/Skeleton";
+import { useLanguage } from "../../../contexts/LanguageContext";
 
 function getStatusClass(status: string) {
   if (status === "pending") return "bg-yellow-100 text-yellow-700";
@@ -18,26 +19,31 @@ function getStatusClass(status: string) {
   return "bg-gray-100 text-gray-600";
 }
 
-function getReasonLabel(reason: string) {
-  if (reason === "spam") return "Spam";
-  if (reason === "fraud") return "Gian lận";
-  if (reason === "inappropriate") return "Nội dung không phù hợp";
-  if (reason === "other") return "Khác";
-  return reason;
-}
-
 export default function AdminReportsPage() {
+  const { t } = useLanguage();
   const [reports, setReports] = useState<AdminReport[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [actioningId, setActioningId] = useState<string | null>(null);
 
-  // Notify panel state
   const [notifyOpenId, setNotifyOpenId] = useState<string | null>(null);
   const [notifyMessage, setNotifyMessage] = useState("");
   const [notifySending, setNotifySending] = useState(false);
   const [notifyResult, setNotifyResult] = useState<{ id: string; ok: boolean; msg: string } | null>(null);
+
+  const reasonLabel: Record<string, string> = {
+    spam: t.admin.reasonSpam,
+    fraud: t.admin.reasonFraud,
+    inappropriate: t.admin.reasonInappropriate,
+    other: t.admin.reasonOther,
+  };
+
+  const statusLabel: Record<string, string> = {
+    pending: t.admin.pending,
+    reviewed: t.admin.reviewed,
+    dismissed: t.admin.dismissed,
+  };
 
   async function fetchReports(currentPage = page) {
     try {
@@ -76,20 +82,29 @@ export default function AdminReportsPage() {
     setNotifySending(true);
     try {
       await sendReportNotification(reportId, notifyMessage.trim());
-      // Cập nhật notifiedAt ngay trong state local
       setReports((prev) =>
         prev.map((r) =>
           r.id === reportId ? { ...r, notifiedAt: new Date().toISOString() } : r,
         ),
       );
-      setNotifyResult({ id: reportId, ok: true, msg: "Đã gửi thông báo thành công." });
+      setNotifyResult({ id: reportId, ok: true, msg: t.admin.notificationSent });
       setNotifyMessage("");
     } catch (e) {
-      setNotifyResult({ id: reportId, ok: false, msg: e instanceof Error ? e.message : "Gửi thất bại." });
+      setNotifyResult({ id: reportId, ok: false, msg: e instanceof Error ? e.message : t.admin.notificationFailed });
     } finally {
       setNotifySending(false);
     }
   }
+
+  const headers = [
+    t.admin.reportedProduct,
+    t.admin.reporter,
+    t.admin.reason,
+    t.admin.description,
+    t.admin.status,
+    t.admin.createdAt,
+    t.admin.actions,
+  ];
 
   if (loading) {
     return (
@@ -100,7 +115,7 @@ export default function AdminReportsPage() {
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b bg-gray-50">
-                  {["Sản phẩm", "Người báo cáo", "Lý do", "Mô tả", "Trạng thái", "Ngày tạo", "Hành động"].map((h) => (
+                  {headers.map((h) => (
                     <th key={h} className="p-4 text-sm font-semibold text-gray-500">{h}</th>
                   ))}
                 </tr>
@@ -118,34 +133,26 @@ export default function AdminReportsPage() {
   return (
     <main className="min-h-screen bg-gray-100 p-8">
       <div className="mx-auto max-w-6xl">
-        <h1 className="text-3xl font-bold">Báo cáo sản phẩm</h1>
-        <p className="mt-1 text-gray-500">
-          Xem xét và xử lý các báo cáo từ người dùng.
-        </p>
+        <h1 className="text-3xl font-bold">{t.admin.reports}</h1>
+        <p className="mt-1 text-gray-500">{t.admin.reportsDesc}</p>
 
         <div className="mt-6 overflow-hidden rounded-xl bg-white shadow">
           {reports.length === 0 ? (
-            <p className="p-8 text-center text-gray-500">
-              Không có báo cáo nào.
-            </p>
+            <p className="p-8 text-center text-gray-500">{t.admin.noProducts}</p>
           ) : (
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b bg-gray-50">
-                  <th className="p-4">Sản phẩm</th>
-                  <th className="p-4">Người báo cáo</th>
-                  <th className="p-4">Lý do</th>
-                  <th className="p-4">Mô tả</th>
-                  <th className="p-4">Trạng thái</th>
-                  <th className="p-4">Ngày tạo</th>
-                  <th className="p-4">Hành động</th>
+                  {headers.map((h) => (
+                    <th key={h} className="p-4">{h}</th>
+                  ))}
                 </tr>
               </thead>
 
               <tbody>
                 {reports.map((r) => (
-                  <>
-                    <tr key={r.id} className="border-b">
+                  <Fragment key={r.id}>
+                    <tr className="border-b">
                       <td className="p-4">
                         <p className="font-semibold">
                           {r.product?.title || r.productId}
@@ -158,7 +165,7 @@ export default function AdminReportsPage() {
 
                       <td className="p-4">
                         <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-700">
-                          {getReasonLabel(r.reason)}
+                          {reasonLabel[r.reason] ?? r.reason}
                         </span>
                       </td>
 
@@ -177,14 +184,14 @@ export default function AdminReportsPage() {
                       <td className="p-4">
                         <div className="flex flex-col gap-1.5">
                           <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${getStatusClass(r.status)}`}>
-                            {r.status}
+                            {statusLabel[r.status] ?? r.status}
                           </span>
                           {r.notifiedAt && (
                             <span
                               className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700"
-                              title={`Đã phản hồi lúc ${new Date(r.notifiedAt).toLocaleString("vi-VN")}`}
+                              title={`${t.admin.notificationSent} ${new Date(r.notifiedAt).toLocaleString("vi-VN")}`}
                             >
-                              ✓ Đã phản hồi
+                              ✓ {t.admin.notificationSent}
                             </span>
                           )}
                         </div>
@@ -203,14 +210,14 @@ export default function AdminReportsPage() {
                                 disabled={actioningId === r.id}
                                 className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-50"
                               >
-                                Đã xử lý
+                                {t.admin.reviewed}
                               </button>
                               <button
                                 onClick={() => handleAction(r.id, "dismiss")}
                                 disabled={actioningId === r.id}
                                 className="rounded-lg bg-gray-400 px-3 py-1.5 text-xs font-semibold text-white hover:bg-gray-500 disabled:opacity-50"
                               >
-                                Bỏ qua
+                                {t.admin.dismissed}
                               </button>
                             </>
                           )}
@@ -228,25 +235,24 @@ export default function AdminReportsPage() {
                                 : "bg-blue-600 text-white hover:bg-blue-700"
                             }`}
                           >
-                            {r.notifiedAt ? "Phản hồi lại" : "Phản hồi"}
+                            {r.notifiedAt ? t.admin.replyAgain : t.admin.reply}
                           </button>
                         </div>
                       </td>
                     </tr>
 
-                    {/* Inline notify panel */}
                     {notifyOpenId === r.id && (
                       <tr className="bg-blue-50">
                         <td colSpan={7} className="px-6 py-4">
                           <p className="mb-2 text-sm font-semibold text-blue-800">
-                            Gửi thông báo tới{" "}
-                            <span className="font-bold">{r.reporter?.fullName || "người báo cáo"}</span>
+                            {t.admin.sendTo}{" "}
+                            <span className="font-bold">{r.reporter?.fullName || t.admin.reporter}</span>
                           </p>
                           <div className="flex gap-3">
                             <textarea
                               className="flex-1 rounded-lg border border-blue-200 bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
                               rows={3}
-                              placeholder={`Nhập nội dung phản hồi về báo cáo sản phẩm "${r.product?.title ?? ""}"...`}
+                              placeholder={`${t.admin.replyPlaceholder} "${r.product?.title ?? ""}"...`}
                               value={notifyMessage}
                               onChange={(e) => {
                                 setNotifyMessage(e.target.value);
@@ -259,13 +265,13 @@ export default function AdminReportsPage() {
                                 disabled={notifySending || !notifyMessage.trim()}
                                 className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                               >
-                                {notifySending ? "Đang gửi..." : "Gửi"}
+                                {notifySending ? t.admin.sending : t.admin.send}
                               </button>
                               <button
                                 onClick={() => setNotifyOpenId(null)}
                                 className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-gray-600 border hover:bg-gray-50"
                               >
-                                Đóng
+                                {t.admin.close}
                               </button>
                             </div>
                           </div>
@@ -277,7 +283,7 @@ export default function AdminReportsPage() {
                         </td>
                       </tr>
                     )}
-                  </>
+                  </Fragment>
                 ))}
               </tbody>
             </table>
@@ -291,11 +297,11 @@ export default function AdminReportsPage() {
               onClick={() => setPage((prev) => prev - 1)}
               className="rounded-lg bg-white px-4 py-2 font-semibold shadow disabled:opacity-50"
             >
-              Previous
+              {t.common.previous}
             </button>
 
             <span className="font-semibold">
-              Page {meta.page} / {meta.totalPages}
+              {t.common.page} {meta.page} / {meta.totalPages}
             </span>
 
             <button
@@ -303,7 +309,7 @@ export default function AdminReportsPage() {
               onClick={() => setPage((prev) => prev + 1)}
               className="rounded-lg bg-white px-4 py-2 font-semibold shadow disabled:opacity-50"
             >
-              Next
+              {t.common.next}
             </button>
           </div>
         )}

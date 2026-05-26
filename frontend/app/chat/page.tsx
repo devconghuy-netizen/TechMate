@@ -6,8 +6,10 @@ import { getMyConversations } from "../../lib/conversations";
 import type { Conversation } from "../../types/conversation";
 import { SkeletonConversationRow } from "../../components/Skeleton";
 import { EmptyState } from "../../components/EmptyState";
+import { useLanguage } from "../../contexts/LanguageContext";
 
 export default function ChatListPage() {
+  const { t } = useLanguage();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -19,7 +21,7 @@ export default function ChatListPage() {
         const data = await getMyConversations();
         setConversations(data);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load chats");
+        setError(err instanceof Error ? err.message : t.chat.failedToLoad);
       } finally {
         setLoading(false);
       }
@@ -62,14 +64,14 @@ export default function ChatListPage() {
           {conversations.length === 0 ? (
             <EmptyState
               icon="💬"
-              title="Chưa có cuộc trò chuyện nào"
-              description="Bắt đầu chat bằng cách nhấn nút Chat trên trang sản phẩm."
-              action={{ label: "Xem sản phẩm", href: "/products" }}
+              title={t.chat.noConversations}
+              description={t.chat.noConversationsHint}
+              action={{ label: t.chat.viewProduct, href: "/products" }}
             />
           ) : (
             <div className="text-center text-gray-400">
               <p className="text-4xl">💬</p>
-              <p className="mt-3 font-medium">Chọn một cuộc trò chuyện để bắt đầu</p>
+              <p className="mt-3 font-medium">{t.chat.selectConversation}</p>
             </div>
           )}
         </div>

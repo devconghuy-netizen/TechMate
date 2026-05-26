@@ -10,6 +10,7 @@ import {
 import type { Product, PaginationMeta } from "../../../types/product";
 import { SkeletonTableRows } from "../../../components/Skeleton";
 import { EmptyState } from "../../../components/EmptyState";
+import { useLanguage } from "../../../contexts/LanguageContext";
 
 function getStatusClass(status?: string) {
   if (status === "active") return "bg-green-100 text-green-700";
@@ -21,6 +22,7 @@ function getStatusClass(status?: string) {
 }
 
 export default function AdminProductsPage() {
+  const { t } = useLanguage();
   const [products, setProducts] = useState<Product[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [page, setPage] = useState(1);
@@ -45,9 +47,16 @@ export default function AdminProductsPage() {
     if (action === "approve") await approveProduct(id);
     if (action === "reject") await rejectProduct(id);
     if (action === "hide") await hideProduct(id);
-
     await fetchProducts(page);
   }
+
+  const statusLabel: Record<string, string> = {
+    active: t.admin.active,
+    pending: t.admin.pending,
+    hidden: t.admin.hidden,
+    rejected: t.admin.rejected,
+    sold: t.admin.sold,
+  };
 
   if (loading) {
     return (
@@ -58,7 +67,7 @@ export default function AdminProductsPage() {
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b bg-gray-50">
-                  {["Product", "Price", "Status", "Seller", "Actions"].map((h) => (
+                  {[t.admin.product, t.admin.price, t.admin.status, t.admin.seller, t.admin.actions].map((h) => (
                     <th key={h} className="p-4 text-sm font-semibold text-gray-500">{h}</th>
                   ))}
                 </tr>
@@ -76,20 +85,18 @@ export default function AdminProductsPage() {
   return (
     <main className="min-h-screen bg-gray-100 p-8">
       <div className="mx-auto max-w-6xl">
-        <h1 className="text-3xl font-bold">Admin Products</h1>
-        <p className="mt-1 text-gray-500">
-          Approve, reject, or hide marketplace products.
-        </p>
+        <h1 className="text-3xl font-bold">{t.admin.adminProducts}</h1>
+        <p className="mt-1 text-gray-500">{t.admin.adminProductsDesc}</p>
 
         <div className="mt-6 overflow-hidden rounded-xl bg-white shadow">
           <table className="w-full text-left">
             <thead>
               <tr className="border-b bg-gray-50">
-                <th className="p-4">Product</th>
-                <th className="p-4">Price</th>
-                <th className="p-4">Status</th>
-                <th className="p-4">Seller</th>
-                <th className="p-4">Actions</th>
+                <th className="p-4">{t.admin.product}</th>
+                <th className="p-4">{t.admin.price}</th>
+                <th className="p-4">{t.admin.status}</th>
+                <th className="p-4">{t.admin.seller}</th>
+                <th className="p-4">{t.admin.actions}</th>
               </tr>
             </thead>
 
@@ -99,8 +106,8 @@ export default function AdminProductsPage() {
                   <td colSpan={5} className="p-0">
                     <EmptyState
                       icon="📦"
-                      title="Không có sản phẩm nào"
-                      description="Chưa có sản phẩm nào cần xét duyệt."
+                      title={t.admin.noProducts}
+                      description={t.admin.noPendingProducts}
                     />
                   </td>
                 </tr>
@@ -117,17 +124,13 @@ export default function AdminProductsPage() {
                   </td>
 
                   <td className="p-4">
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusClass(
-                        p.status,
-                      )}`}
-                    >
-                      {p.status}
+                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusClass(p.status)}`}>
+                      {p.status ? (statusLabel[p.status] ?? p.status) : "—"}
                     </span>
                   </td>
 
                   <td className="p-4 text-gray-600">
-                    {p.seller?.fullName || "Unknown"}
+                    {p.seller?.fullName || "—"}
                   </td>
 
                   <td className="p-4">
@@ -136,21 +139,21 @@ export default function AdminProductsPage() {
                         onClick={() => handleAction(p.id, "approve")}
                         className="rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700"
                       >
-                        Approve
+                        {t.admin.approve}
                       </button>
 
                       <button
                         onClick={() => handleAction(p.id, "reject")}
                         className="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700"
                       >
-                        Reject
+                        {t.admin.reject}
                       </button>
 
                       <button
                         onClick={() => handleAction(p.id, "hide")}
                         className="rounded-lg bg-gray-600 px-3 py-2 text-sm font-semibold text-white hover:bg-gray-700"
                       >
-                        Hide
+                        {t.admin.hide}
                       </button>
                     </div>
                   </td>
@@ -167,11 +170,11 @@ export default function AdminProductsPage() {
               onClick={() => setPage((prev) => prev - 1)}
               className="rounded-lg bg-white px-4 py-2 font-semibold shadow disabled:opacity-50"
             >
-              Previous
+              {t.common.previous}
             </button>
 
             <span className="font-semibold">
-              Page {meta.page} / {meta.totalPages}
+              {t.common.page} {meta.page} / {meta.totalPages}
             </span>
 
             <button
@@ -179,7 +182,7 @@ export default function AdminProductsPage() {
               onClick={() => setPage((prev) => prev + 1)}
               className="rounded-lg bg-white px-4 py-2 font-semibold shadow disabled:opacity-50"
             >
-              Next
+              {t.common.next}
             </button>
           </div>
         )}

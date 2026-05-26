@@ -12,6 +12,7 @@ import {
 import type { Order, OrderStatus } from "../../../types/order";
 import { requireAuth } from "../../../lib/requireAuth";
 import { SkeletonOrderCard } from "../../../components/Skeleton";
+import { useLanguage } from "../../../contexts/LanguageContext";
 
 /* ------------------------------------------------------------------ */
 /*  Constants                                                           */
@@ -44,13 +45,7 @@ const STATUS_STYLE: Record<OrderStatus, string> = {
   cancelled: "bg-red-100 text-red-700",
 };
 
-const STATUS_LABEL: Record<OrderStatus, string> = {
-  pending: "Chờ thanh toán",
-  paid: "Đã thanh toán",
-  confirmed: "Người bán xác nhận",
-  completed: "Hoàn thành",
-  cancelled: "Đã hủy",
-};
+// STATUS_LABEL is now dynamic via useLanguage — see each component
 
 const STATUS_STEPS: OrderStatus[] = ["pending", "paid", "confirmed", "completed"];
 
@@ -61,13 +56,14 @@ type Tab = "purchases" | "sales";
 /* ------------------------------------------------------------------ */
 
 function OrderProgress({ status }: { status: OrderStatus }) {
+  const { t } = useLanguage();
   if (status === "cancelled") {
     return (
-      <p className="mt-1.5 text-xs font-medium text-red-500">Đơn hàng đã bị hủy</p>
+      <p className="mt-1.5 text-xs font-medium text-red-500">{t.orders.statusCancelled}</p>
     );
   }
   const currentIdx = STATUS_STEPS.indexOf(status);
-  const stepLabels = ["Đặt hàng", "Đã TT", "Xác nhận", "Hoàn thành"];
+  const stepLabels = [t.orders.stepOrdered, t.orders.stepPaid, t.orders.stepConfirmed, t.orders.stepCompleted];
   return (
     <div className="mt-2 flex items-center gap-0">
       {STATUS_STEPS.map((s, i) => (
@@ -102,13 +98,14 @@ function SellerPaymentInfo({
   seller: Order["seller"];
   productTitle?: string;
 }) {
+  const { t } = useLanguage();
   if (!seller) return null;
   const hasBank = !!(seller.bankAccountNumber && seller.bankId);
   const hasMomo = !!seller.momoPhone;
   if (!hasBank && !hasMomo) {
     return (
       <p className="mt-2 text-xs italic text-gray-400">
-        Người bán chưa cập nhật thông tin thanh toán.
+        {t.orders.paymentInfo}
       </p>
     );
   }
@@ -121,20 +118,20 @@ function SellerPaymentInfo({
   return (
     <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3">
       <p className="mb-2 text-xs font-bold text-blue-800">
-        Thông tin thanh toán người bán
+        {t.orders.paymentInfo} — {t.orders.seller}
       </p>
       {hasBank && (
         <div className="flex items-start gap-3">
           <div className="flex-1 space-y-0.5 text-xs text-gray-700">
             <p>
-              <span className="font-semibold">Ngân hàng:</span> {bankName}
+              <span className="font-semibold">{t.orders.bankName}:</span> {bankName}
             </p>
             <p>
-              <span className="font-semibold">Số TK:</span>{" "}
+              <span className="font-semibold">{t.orders.accountNumber}:</span>{" "}
               <span className="font-mono tracking-wide">{seller.bankAccountNumber}</span>
             </p>
             <p>
-              <span className="font-semibold">Chủ TK:</span>{" "}
+              <span className="font-semibold">{t.orders.accountHolder}:</span>{" "}
               {seller.bankAccountName || seller.fullName}
             </p>
           </div>
@@ -149,7 +146,7 @@ function SellerPaymentInfo({
       )}
       {hasMomo && (
         <div className="mt-2 flex items-center gap-2 text-xs text-gray-700">
-          <span className="font-semibold">MoMo:</span>
+          <span className="font-semibold">{t.orders.momoNumber}:</span>
           <span className="font-mono">{seller.momoPhone}</span>
         </div>
       )}
@@ -158,22 +155,23 @@ function SellerPaymentInfo({
 }
 
 function BuyerInfo({ buyer }: { buyer: Order["buyer"] }) {
+  const { t } = useLanguage();
   if (!buyer) return null;
   return (
     <div className="mt-2 rounded-lg border border-gray-100 bg-gray-50 p-3">
-      <p className="mb-1.5 text-xs font-bold text-gray-700">Thông tin người mua</p>
+      <p className="mb-1.5 text-xs font-bold text-gray-700">{t.orders.buyer}</p>
       <div className="space-y-0.5 text-xs text-gray-600">
         <p>
-          <span className="font-semibold">Họ tên:</span> {buyer.fullName}
+          <span className="font-semibold">{t.auth.fullName}:</span> {buyer.fullName}
         </p>
         {buyer.phone && (
           <p>
-            <span className="font-semibold">Điện thoại:</span> {buyer.phone}
+            <span className="font-semibold">{t.profile.phone}:</span> {buyer.phone}
           </p>
         )}
         {buyer.email && (
           <p>
-            <span className="font-semibold">Email:</span> {buyer.email}
+            <span className="font-semibold">{t.auth.email}:</span> {buyer.email}
           </p>
         )}
       </div>
@@ -190,9 +188,18 @@ function OrderCard({
   role: "buyer" | "seller";
   onAction: (id: string, action: string) => Promise<void>;
 }) {
+  const { t } = useLanguage();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState("");
   const [showPayment, setShowPayment] = useState(false);
+
+  const statusLabel: Record<OrderStatus, string> = {
+    pending: t.orders.statusPending,
+    paid: t.orders.statusPaid,
+    confirmed: t.orders.statusConfirmed,
+    completed: t.orders.statusCompleted,
+    cancelled: t.orders.statusCancelled,
+  };
 
   async function act(action: string) {
     setBusy(action);
@@ -200,7 +207,7 @@ function OrderCard({
     try {
       await onAction(order.id, action);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Thao tác thất bại");
+      setErr(e instanceof Error ? e.message : t.common.failed);
     } finally {
       setBusy(null);
     }
@@ -227,7 +234,7 @@ function OrderCard({
             />
           ) : (
             <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-gray-200 text-xs text-gray-400">
-              Không có ảnh
+              {t.common.noImage}
             </div>
           )}
         </Link>
@@ -240,7 +247,7 @@ function OrderCard({
                 href={`/products/${order.productId}`}
                 className="line-clamp-1 font-semibold text-gray-900 hover:underline"
               >
-                {order.product?.title ?? "Sản phẩm"}
+                {order.product?.title ?? t.admin.product}
               </Link>
               {order.product?.brand && (
                 <p className="text-xs text-gray-500">{order.product.brand}</p>
@@ -249,7 +256,7 @@ function OrderCard({
             <span
               className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${STATUS_STYLE[status]}`}
             >
-              {STATUS_LABEL[status]}
+              {statusLabel[status]}
             </span>
           </div>
 
@@ -261,19 +268,19 @@ function OrderCard({
           <div className="mt-1 space-y-0.5 text-xs text-gray-500">
             {isBuyer && order.seller && (
               <p>
-                <span className="font-medium text-gray-600">Người bán:</span>{" "}
+                <span className="font-medium text-gray-600">{t.orders.seller}:</span>{" "}
                 {order.seller.fullName}
                 {order.seller.phone && ` · ${order.seller.phone}`}
               </p>
             )}
             {isSeller && order.buyer && (
               <p>
-                <span className="font-medium text-gray-600">Người mua:</span>{" "}
+                <span className="font-medium text-gray-600">{t.orders.buyer}:</span>{" "}
                 {order.buyer.fullName}
               </p>
             )}
             <p>
-              <span className="font-medium text-gray-600">Ngày đặt:</span>{" "}
+              <span className="font-medium text-gray-600">{t.orders.orderedAt}:</span>{" "}
               {new Date(order.createdAt).toLocaleDateString("vi-VN", {
                 day: "2-digit",
                 month: "2-digit",
@@ -284,7 +291,7 @@ function OrderCard({
             </p>
             {order.note && (
               <p>
-                <span className="font-medium text-gray-600">Ghi chú:</span> {order.note}
+                <span className="font-medium text-gray-600">{t.orders.note}:</span> {order.note}
               </p>
             )}
           </div>
@@ -305,7 +312,7 @@ function OrderCard({
                 className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-800"
               >
                 <span>{showPayment ? "▲" : "▼"}</span>
-                {showPayment ? "Ẩn thông tin TT" : "Xem thông tin thanh toán"}
+                {showPayment ? t.orders.hidePaymentInfo : t.orders.showPaymentInfo}
               </button>
             )}
             {(showPayment || status === "pending") && (
@@ -332,14 +339,14 @@ function OrderCard({
                 onClick={() => act("pay")}
                 className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
               >
-                {busy === "pay" ? "Đang xử lý..." : "Xác nhận đã chuyển khoản"}
+                {busy === "pay" ? t.orders.processing : t.orders.confirmTransfer}
               </button>
               <button
                 disabled={!!busy}
                 onClick={() => act("cancel")}
                 className="rounded-lg border px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
               >
-                {busy === "cancel" ? "Đang hủy..." : "Hủy đơn"}
+                {busy === "cancel" ? t.orders.cancelling : t.orders.cancel}
               </button>
             </>
           )}
@@ -349,7 +356,7 @@ function OrderCard({
               onClick={() => act("cancel")}
               className="rounded-lg border px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
             >
-              {busy === "cancel" ? "Đang hủy..." : "Hủy đơn"}
+              {busy === "cancel" ? t.orders.cancelling : t.orders.cancel}
             </button>
           )}
           {isBuyer && status === "confirmed" && (
@@ -358,7 +365,7 @@ function OrderCard({
               onClick={() => act("complete")}
               className="rounded-lg bg-green-600 px-4 py-2 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-60"
             >
-              {busy === "complete" ? "Đang xử lý..." : "Đã nhận hàng"}
+              {busy === "complete" ? t.orders.processing : t.orders.confirmReceived}
             </button>
           )}
 
@@ -370,14 +377,14 @@ function OrderCard({
                 onClick={() => act("confirm")}
                 className="rounded-lg bg-green-600 px-4 py-2 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-60"
               >
-                {busy === "confirm" ? "Đang xác nhận..." : "Xác nhận đã nhận tiền"}
+                {busy === "confirm" ? t.orders.confirming : t.orders.confirmMoneyReceived}
               </button>
               <button
                 disabled={!!busy}
                 onClick={() => act("cancel")}
                 className="rounded-lg border px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
               >
-                {busy === "cancel" ? "Đang từ chối..." : "Từ chối đơn"}
+                {busy === "cancel" ? t.orders.rejecting : t.orders.rejectOrder}
               </button>
             </>
           )}
@@ -387,7 +394,7 @@ function OrderCard({
               onClick={() => act("cancel")}
               className="rounded-lg border px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
             >
-              {busy === "cancel" ? "Đang hủy..." : "Từ chối đơn"}
+              {busy === "cancel" ? t.orders.cancelling : t.orders.rejectOrder}
             </button>
           )}
         </div>
@@ -403,6 +410,7 @@ function OrderCard({
 /* ------------------------------------------------------------------ */
 
 export default function MyOrdersPage() {
+  const { t } = useLanguage();
   const [buyerOrders, setBuyerOrders] = useState<Order[]>([]);
   const [sellerOrders, setSellerOrders] = useState<Order[]>([]);
   const [tab, setTab] = useState<Tab>("purchases");
@@ -417,7 +425,7 @@ export default function MyOrdersPage() {
         setSellerOrders(res.sellerOrders ?? []);
       })
       .catch((e) =>
-        setError(e instanceof Error ? e.message : "Không thể tải đơn hàng")
+        setError(e instanceof Error ? e.message : t.orders.failedToLoad)
       )
       .finally(() => setLoading(false));
   }, []);
@@ -458,10 +466,8 @@ export default function MyOrdersPage() {
   return (
     <main className="min-h-screen bg-gray-100 p-6 md:p-8">
       <div className="mx-auto max-w-3xl">
-        <h1 className="text-3xl font-bold text-gray-900">Đơn hàng của tôi</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Theo dõi các giao dịch mua và bán của bạn.
-        </p>
+        <h1 className="text-3xl font-bold text-gray-900">{t.orders.title}</h1>
+        <p className="mt-1 text-sm text-gray-500">{t.orders.subtitle}</p>
 
         {error && (
           <div className="mt-4 rounded-lg bg-red-50 p-4 text-sm text-red-600">
@@ -471,21 +477,21 @@ export default function MyOrdersPage() {
 
         {/* Tabs */}
         <div className="mt-6 flex gap-1 rounded-xl bg-white p-1 shadow w-fit">
-          {(["purchases", "sales"] as Tab[]).map((t) => {
-            const badge = t === "purchases" ? pendingBuyer : pendingSeller;
+          {(["purchases", "sales"] as Tab[]).map((tabKey) => {
+            const badge = tabKey === "purchases" ? pendingBuyer : pendingSeller;
             return (
               <button
-                key={t}
-                onClick={() => setTab(t)}
+                key={tabKey}
+                onClick={() => setTab(tabKey)}
                 className={`relative rounded-lg px-5 py-2 text-sm font-semibold transition ${
-                  tab === t
+                  tab === tabKey
                     ? "bg-blue-600 text-white shadow"
                     : "text-gray-600 hover:bg-gray-100"
                 }`}
               >
-                {t === "purchases"
-                  ? `Đơn mua (${buyerOrders.length})`
-                  : `Đơn bán (${sellerOrders.length})`}
+                {tabKey === "purchases"
+                  ? `${t.orders.purchases} (${buyerOrders.length})`
+                  : `${t.orders.sales} (${sellerOrders.length})`}
                 {badge > 0 && (
                   <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
                     {badge}
@@ -499,12 +505,12 @@ export default function MyOrdersPage() {
         {/* Status guide */}
         {tab === "purchases" && pendingBuyer > 0 && (
           <div className="mt-3 rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-2.5 text-xs text-yellow-800">
-            Bạn có <strong>{pendingBuyer}</strong> đơn hàng đang chờ thanh toán. Vui lòng chuyển khoản và nhấn &ldquo;Xác nhận đã chuyển khoản&rdquo;.
+            {t.orders.youHave} <strong>{pendingBuyer}</strong> {t.orders.pendingPaymentNotice}
           </div>
         )}
         {tab === "sales" && pendingSeller > 0 && (
           <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs text-blue-800">
-            Bạn có <strong>{pendingSeller}</strong> đơn hàng đang chờ bạn xác nhận đã nhận tiền.
+            {t.orders.youHave} <strong>{pendingSeller}</strong> {t.orders.pendingConfirmNotice}
           </div>
         )}
 
@@ -512,16 +518,14 @@ export default function MyOrdersPage() {
         {active.length === 0 ? (
           <div className="mt-6 rounded-xl bg-white p-10 text-center shadow">
             <p className="text-gray-500">
-              {tab === "purchases"
-                ? "Bạn chưa đặt mua sản phẩm nào."
-                : "Bạn chưa có đơn bán nào."}
+              {tab === "purchases" ? t.orders.noPurchases : t.orders.noSales}
             </p>
             {tab === "purchases" && (
               <Link
                 href="/products"
                 className="mt-4 inline-block rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700"
               >
-                Khám phá sản phẩm
+                {t.orders.exploreProducts}
               </Link>
             )}
           </div>

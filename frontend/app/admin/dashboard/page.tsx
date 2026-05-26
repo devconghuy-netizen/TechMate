@@ -5,18 +5,7 @@ import Link from "next/link";
 import { getDashboardStats } from "../../../lib/admin";
 import type { DashboardStats } from "../../../lib/admin";
 import { requireAdmin } from "../../../lib/requireAuth";
-
-/* ------------------------------------------------------------------ */
-/*  Helpers                                                             */
-/* ------------------------------------------------------------------ */
-
-const ORDER_STATUS_VI: Record<string, string> = {
-  pending: "Chờ TT",
-  paid: "Đã TT",
-  confirmed: "Xác nhận",
-  completed: "Hoàn thành",
-  cancelled: "Đã hủy",
-};
+import { useLanguage } from "../../../contexts/LanguageContext";
 
 const ORDER_STATUS_COLOR: Record<string, string> = {
   pending: "bg-yellow-400",
@@ -35,10 +24,6 @@ function fmtVnd(n: number) {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)} tr`;
   return `${fmt(n)}`;
 }
-
-/* ------------------------------------------------------------------ */
-/*  Atoms                                                               */
-/* ------------------------------------------------------------------ */
 
 function BigCard({
   label,
@@ -84,10 +69,6 @@ function SectionCard({ title, children }: { title: string; children: React.React
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Loading skeleton                                                    */
-/* ------------------------------------------------------------------ */
-
 function Skeleton() {
   return (
     <main className="min-h-screen bg-gray-100 p-6 md:p-8">
@@ -110,11 +91,8 @@ function Skeleton() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Page                                                                */
-/* ------------------------------------------------------------------ */
-
 export default function AdminDashboardPage() {
+  const { t } = useLanguage();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -123,9 +101,17 @@ export default function AdminDashboardPage() {
     if (!requireAdmin()) return;
     getDashboardStats()
       .then(setStats)
-      .catch((e) => setError(e instanceof Error ? e.message : "Không thể tải thống kê"))
+      .catch((e) => setError(e instanceof Error ? e.message : t.common.error))
       .finally(() => setLoading(false));
   }, []);
+
+  const orderStatusLabel: Record<string, string> = {
+    pending: t.orders.statusPending,
+    paid: t.orders.statusPaid,
+    confirmed: t.orders.statusConfirmed,
+    completed: t.orders.statusCompleted,
+    cancelled: t.orders.statusCancelled,
+  };
 
   if (loading) return <Skeleton />;
 
@@ -133,26 +119,25 @@ export default function AdminDashboardPage() {
     <main className="min-h-screen bg-gray-100 p-6 md:p-8">
       <div className="mx-auto max-w-6xl">
 
-        {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
+            <h1 className="text-3xl font-bold text-gray-900">{t.admin.dashboard}</h1>
             <p className="mt-1 text-sm text-gray-500">
-              Tổng quan hoạt động nền tảng &mdash;{" "}
+              {t.admin.overview} &mdash;{" "}
               <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700">
-                ✓ Chỉ tính người dùng đã xác minh email
+                ✓ {t.admin.verifiedNote}
               </span>
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/admin/products" className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow hover:bg-gray-50">
-              Quản lý sản phẩm
+              {t.admin.manageProducts}
             </Link>
             <Link href="/admin/categories" className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow hover:bg-gray-50">
-              Danh mục
+              {t.admin.manageCategories}
             </Link>
             <Link href="/admin/reports" className="relative rounded-lg bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow hover:bg-gray-50">
-              Báo cáo
+              {t.admin.manageReports}
               {stats && (stats.pendingReports ?? 0) > 0 && (
                 <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
                   {stats.pendingReports}
@@ -168,94 +153,89 @@ export default function AdminDashboardPage() {
 
         {stats && (
           <>
-            {/* ── Big stat cards ────────────────────────────────────── */}
             <div className="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
               <BigCard
-                label="Người dùng"
+                label={t.admin.users}
                 value={fmt(stats.verifiedUsers)}
-                sub={`/ ${fmt(stats.totalUsers)} tổng đăng ký`}
+                sub={`/ ${fmt(stats.totalUsers)} ${t.admin.users.toLowerCase()}`}
                 icon="👥"
                 color="bg-blue-600"
               />
               <BigCard
-                label="Sản phẩm *"
+                label={t.admin.products}
                 value={fmt(stats.totalProducts)}
-                sub={`${fmt(stats.activeProducts)} đang bán`}
+                sub={`${fmt(stats.activeProducts)} ${t.admin.active.toLowerCase()}`}
                 icon="📦"
                 color="bg-violet-600"
               />
               <BigCard
-                label="Đơn hàng *"
+                label={t.admin.orders}
                 value={fmt(stats.totalOrders)}
-                sub={`${fmt(stats.completedOrders)} hoàn thành`}
+                sub={`${fmt(stats.completedOrders)} ${t.orders.statusCompleted.toLowerCase()}`}
                 icon="🛒"
                 color="bg-orange-500"
               />
               <BigCard
-                label="Doanh thu *"
+                label={t.admin.revenue}
                 value={fmtVnd(stats.totalRevenue)}
-                sub="VND · đơn đã hoàn thành"
+                sub={`VND · ${t.orders.statusCompleted.toLowerCase()}`}
                 icon="💰"
                 color="bg-green-600"
               />
             </div>
             <p className="mt-2 text-right text-xs text-gray-400">
-              * Chỉ tính giao dịch của người dùng đã xác minh email
+              * {t.admin.verifiedNote}
             </p>
 
-            {/* ── Three info cards ──────────────────────────────────── */}
             <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3">
-
-              {/* Products breakdown */}
-              <SectionCard title="Sản phẩm theo trạng thái">
+              <SectionCard title={`${t.admin.products} (${t.admin.status})`}>
                 <div className="space-y-3">
-                  <MiniStat label="Đang bán (active)"      value={stats.activeProducts}   color="bg-green-500" />
-                  <MiniStat label="Chờ duyệt (pending)"   value={stats.pendingProducts}  color="bg-yellow-400" />
-                  <MiniStat label="Đã bán (sold)"          value={stats.soldProducts}     color="bg-blue-500" />
-                  <MiniStat label="Bị ẩn (hidden)"         value={stats.hiddenProducts}   color="bg-gray-400" />
-                  <MiniStat label="Bị từ chối (rejected)"  value={stats.rejectedProducts} color="bg-red-400" />
+                  <MiniStat label={t.admin.active}    value={stats.activeProducts}   color="bg-green-500" />
+                  <MiniStat label={t.admin.pending}   value={stats.pendingProducts}  color="bg-yellow-400" />
+                  <MiniStat label={t.admin.sold}      value={stats.soldProducts}     color="bg-blue-500" />
+                  <MiniStat label={t.admin.hidden}    value={stats.hiddenProducts}   color="bg-gray-400" />
+                  <MiniStat label={t.admin.rejected}  value={stats.rejectedProducts} color="bg-red-400" />
                   <div className="mt-3 border-t pt-3">
                     <Link href="/admin/products" className="text-xs font-semibold text-blue-600 hover:underline">
-                      Xem tất cả sản phẩm →
+                      {t.admin.manageProducts} →
                     </Link>
                   </div>
                 </div>
               </SectionCard>
 
-              {/* Orders breakdown */}
-              <SectionCard title="Đơn hàng theo trạng thái">
+              <SectionCard title={`${t.admin.orders} (${t.admin.status})`}>
                 <div className="space-y-3">
-                  <MiniStat label="Chờ thanh toán"  value={stats.ordersByStatus?.pending   ?? 0} color="bg-yellow-400" />
-                  <MiniStat label="Đã thanh toán"   value={stats.ordersByStatus?.paid      ?? 0} color="bg-blue-500" />
-                  <MiniStat label="Đã xác nhận"     value={stats.ordersByStatus?.confirmed ?? 0} color="bg-indigo-500" />
-                  <MiniStat label="Hoàn thành"      value={stats.ordersByStatus?.completed ?? 0} color="bg-green-500" />
-                  <MiniStat label="Đã hủy"          value={stats.ordersByStatus?.cancelled ?? 0} color="bg-red-400" />
+                  <MiniStat label={t.orders.statusPending}   value={stats.ordersByStatus?.pending   ?? 0} color="bg-yellow-400" />
+                  <MiniStat label={t.orders.statusPaid}      value={stats.ordersByStatus?.paid      ?? 0} color="bg-blue-500" />
+                  <MiniStat label={t.orders.statusConfirmed} value={stats.ordersByStatus?.confirmed ?? 0} color="bg-indigo-500" />
+                  <MiniStat label={t.orders.statusCompleted} value={stats.ordersByStatus?.completed ?? 0} color="bg-green-500" />
+                  <MiniStat label={t.orders.statusCancelled} value={stats.ordersByStatus?.cancelled ?? 0} color="bg-red-400" />
                 </div>
               </SectionCard>
 
-              {/* Other stats */}
-              <SectionCard title="Thống kê khác">
+              <SectionCard title={t.admin.overview}>
                 <div className="space-y-3">
-                  <MiniStat label="Danh mục"      value={stats.totalCategories}    color="bg-teal-500" />
-                  <MiniStat label="Cuộc trò chuyện" value={stats.totalConversations} color="bg-cyan-500" />
-                  <MiniStat label="Tin nhắn"       value={stats.totalMessages}      color="bg-sky-500" />
-                  <MiniStat label="Báo cáo SP"     value={stats.totalReports}       color="bg-orange-500" />
-                  <MiniStat label="Báo cáo chờ"    value={stats.pendingReports}     color="bg-red-500" />
+                  <MiniStat label={t.admin.categories}   value={stats.totalCategories}    color="bg-teal-500" />
+                  <MiniStat label="Conversations"        value={stats.totalConversations} color="bg-cyan-500" />
+                  <MiniStat label="Messages"             value={stats.totalMessages}      color="bg-sky-500" />
+                  <MiniStat label={t.admin.reports}      value={stats.totalReports}       color="bg-orange-500" />
+                  <MiniStat label={`${t.admin.reports} (${t.admin.pending})`} value={stats.pendingReports} color="bg-red-500" />
                   <div className="mt-3 border-t pt-3">
                     <Link href="/admin/reports" className="text-xs font-semibold text-blue-600 hover:underline">
-                      Xem báo cáo cần xử lý →
+                      {t.admin.manageReports} →
                     </Link>
                   </div>
                 </div>
               </SectionCard>
             </div>
 
-            {/* ── Orders bar chart ──────────────────────────────────── */}
             {Object.keys(stats.ordersByStatus ?? {}).length > 0 && (
               <div className="mt-5 rounded-2xl bg-white p-6 shadow">
-                <h2 className="mb-5 text-base font-bold text-gray-800">Biểu đồ đơn hàng theo trạng thái</h2>
+                <h2 className="mb-5 text-base font-bold text-gray-800">
+                  {t.admin.orders} — {t.admin.status}
+                </h2>
                 {(() => {
-                  const order: Array<keyof typeof ORDER_STATUS_VI> = ["pending", "paid", "confirmed", "completed", "cancelled"];
+                  const order: string[] = ["pending", "paid", "confirmed", "completed", "cancelled"];
                   const entries = order
                     .filter((s) => stats.ordersByStatus[s] !== undefined)
                     .map((s) => [s, stats.ordersByStatus[s] ?? 0] as [string, number]);
@@ -267,8 +247,8 @@ export default function AdminDashboardPage() {
                         const barColor = ORDER_STATUS_COLOR[status] ?? "bg-gray-400";
                         return (
                           <div key={status} className="flex items-center gap-3">
-                            <span className="w-24 flex-shrink-0 text-right text-sm font-medium text-gray-600">
-                              {ORDER_STATUS_VI[status] ?? status}
+                            <span className="w-28 flex-shrink-0 text-right text-sm font-medium text-gray-600">
+                              {orderStatusLabel[status] ?? status}
                             </span>
                             <div className="h-7 flex-1 overflow-hidden rounded-full bg-gray-100">
                               <div
@@ -289,13 +269,12 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
-            {/* ── Quick links ───────────────────────────────────────── */}
             <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
               {[
-                { href: "/admin/products", icon: "📦", label: "Sản phẩm", desc: "Duyệt & quản lý" },
-                { href: "/admin/categories", icon: "🏷️", label: "Danh mục", desc: "Tạo & chỉnh sửa" },
-                { href: "/admin/reports", icon: "🚨", label: "Báo cáo", desc: "Xem xét vi phạm" },
-                { href: "/products", icon: "🛒", label: "Marketplace", desc: "Xem trang người dùng" },
+                { href: "/admin/products", icon: "📦", label: t.admin.products, desc: t.admin.adminProductsDesc },
+                { href: "/admin/categories", icon: "🏷️", label: t.admin.categories, desc: t.admin.categoriesDesc },
+                { href: "/admin/reports", icon: "🚨", label: t.admin.reports, desc: t.admin.reportsDesc },
+                { href: "/products", icon: "🛒", label: "Marketplace", desc: t.products.title },
               ].map((item) => (
                 <Link
                   key={item.href}

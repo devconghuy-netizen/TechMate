@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Conversation } from "../../types/conversation";
 import { socket } from "../../lib/socket";
+import { useLanguage } from "../../contexts/LanguageContext";
 
 type Props = {
   conversations: Conversation[];
@@ -38,6 +39,7 @@ export default function ConversationSidebar({
   conversations,
   activeConversationId,
 }: Props) {
+  const { t } = useLanguage();
   const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -86,10 +88,10 @@ export default function ConversationSidebar({
 
   return (
     <div className="col-span-1 rounded-xl bg-white p-4 shadow">
-      <h2 className="mb-4 text-lg font-semibold">Chats</h2>
+      <h2 className="mb-4 text-lg font-semibold">{t.chat.title}</h2>
 
       {conversations.length === 0 ? (
-        <p className="text-gray-500">No conversations yet.</p>
+        <p className="text-gray-500">{t.chat.noConversations}</p>
       ) : (
         <div className="space-y-2">
           {conversations.map((conversation) => {
@@ -139,13 +141,13 @@ export default function ConversationSidebar({
 
                       {isOnline && (
                         <span className="text-xs font-medium text-green-600">
-                          online
+                          {t.chat.online}
                         </span>
                       )}
                     </div>
 
                     <p className="truncate text-sm text-gray-600">
-                      {conversation.product?.title || "Product"}
+                      {conversation.product?.title || t.chat.product}
                     </p>
 
                     <p
@@ -155,7 +157,7 @@ export default function ConversationSidebar({
                           : "text-gray-400"
                       }`}
                     >
-                      {conversation.lastMessage?.content || "No messages yet"}
+                      {conversation.lastMessage?.content || t.chat.noMessages}
                     </p>
                   </div>
                 </div>

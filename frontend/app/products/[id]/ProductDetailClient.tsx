@@ -15,6 +15,7 @@ import type { ReportReason } from "../../../lib/reports";
 import type { Product } from "../../../types/product";
 import type { Review, ReviewStats } from "../../../types/review";
 import { EmptyState } from "../../../components/EmptyState";
+import { useLanguage } from "../../../contexts/LanguageContext";
 
 const VIET_BANK_NAMES: Record<string, string> = {
   "970436": "Vietcombank",
@@ -40,11 +41,13 @@ function PaymentModal({
   onClose,
   onConfirm,
   loading,
+  t,
 }: {
   product: import("../../../types/product").Product;
   onClose: () => void;
   onConfirm: () => void;
   loading: boolean;
+  t: ReturnType<typeof useLanguage>["t"];
 }) {
   const seller = product.seller;
   const hasBankInfo = seller?.bankId && seller?.bankAccountNumber;
@@ -62,7 +65,7 @@ function PaymentModal({
       <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between bg-blue-600 px-6 py-4">
-          <h2 className="text-lg font-bold text-white">Xác nhận mua hàng</h2>
+          <h2 className="text-lg font-bold text-white">{t.productDetail.confirmPurchase}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -102,7 +105,7 @@ function PaymentModal({
                 </div>
               )}
               <div>
-                <p className="text-xs text-gray-500">Người bán</p>
+                <p className="text-xs text-gray-500">{t.productDetail.seller}</p>
                 <p className="font-semibold text-gray-800">{seller.fullName}</p>
               </div>
             </div>
@@ -111,7 +114,7 @@ function PaymentModal({
           {/* Payment methods */}
           {(hasBankInfo || hasMomo) ? (
             <div className="space-y-4">
-              <p className="text-sm font-semibold text-gray-700">Thông tin thanh toán của người bán:</p>
+              <p className="text-sm font-semibold text-gray-700">{t.productDetail.paymentInfoSeller}</p>
 
               {/* Bank QR */}
               {hasBankInfo && vietqrUrl && (
@@ -129,11 +132,11 @@ function PaymentModal({
                       className="h-48 w-48 rounded-lg border object-contain"
                     />
                     <div className="text-sm space-y-1">
-                      <p><span className="text-gray-500">Số TK:</span> <span className="font-mono font-semibold">{seller!.bankAccountNumber}</span></p>
+                      <p><span className="text-gray-500">{t.productDetail.acctNo}</span> <span className="font-mono font-semibold">{seller!.bankAccountNumber}</span></p>
                       {seller!.bankAccountName && (
-                        <p><span className="text-gray-500">Chủ TK:</span> <span className="font-semibold">{seller!.bankAccountName}</span></p>
+                        <p><span className="text-gray-500">{t.productDetail.acctHolder}</span> <span className="font-semibold">{seller!.bankAccountName}</span></p>
                       )}
-                      <p className="text-xs text-gray-400 mt-2">Nội dung CK: Thanh toan {product.title}</p>
+                      <p className="text-xs text-gray-400 mt-2">{t.productDetail.transferRef} Thanh toan {product.title}</p>
                     </div>
                   </div>
                 </div>
@@ -147,22 +150,22 @@ function PaymentModal({
                     <span className="font-semibold text-pink-700">MoMo</span>
                   </div>
                   <p className="text-sm text-gray-700">
-                    Số điện thoại MoMo:{" "}
+                    {t.productDetail.momoPhoneLabel}{" "}
                     <span className="font-mono font-bold text-pink-700 text-base">{seller!.momoPhone}</span>
                   </p>
-                  <p className="mt-1 text-xs text-gray-500">Mở app MoMo, chọn Chuyển tiền và nhập số trên.</p>
+                  <p className="mt-1 text-xs text-gray-500">{t.productDetail.momoHint}</p>
                 </div>
               )}
             </div>
           ) : (
             <div className="rounded-xl bg-yellow-50 border border-yellow-200 p-4 text-sm text-yellow-800">
-              Người bán chưa cập nhật thông tin thanh toán. Vui lòng liên hệ qua Chat để thỏa thuận.
+              {t.productDetail.noPaymentInfo}
             </div>
           )}
 
           {/* Note */}
           <p className="text-xs text-gray-400 text-center">
-            Sau khi chuyển khoản, nhấn "Xác nhận đặt hàng" để thông báo cho người bán.
+            {t.productDetail.afterTransferNote}
           </p>
 
           {/* Actions */}
@@ -172,7 +175,7 @@ function PaymentModal({
               onClick={onClose}
               className="flex-1 rounded-lg border px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
             >
-              Hủy
+              {t.common.cancel}
             </button>
             <button
               type="button"
@@ -180,7 +183,7 @@ function PaymentModal({
               disabled={loading}
               className="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
             >
-              {loading ? "Đang xử lý..." : "Xác nhận đặt hàng"}
+              {loading ? t.common.loading : t.productDetail.confirmOrder}
             </button>
           </div>
         </div>
@@ -189,28 +192,30 @@ function PaymentModal({
   );
 }
 
-const REPORT_REASONS: { value: ReportReason; label: string }[] = [
-  { value: "spam", label: "Spam" },
-  { value: "fraud", label: "Lừa đảo" },
-  { value: "inappropriate", label: "Nội dung không phù hợp" },
-  { value: "other", label: "Khác" },
-];
-
 function ReportModal({
   onClose,
   onSubmit,
   loading,
   error,
   success,
+  t,
 }: {
   onClose: () => void;
   onSubmit: (reason: ReportReason, description: string) => void;
   loading: boolean;
   error: string;
   success: boolean;
+  t: ReturnType<typeof useLanguage>["t"];
 }) {
   const [reason, setReason] = useState<ReportReason>("spam");
   const [description, setDescription] = useState("");
+
+  const reportReasons: { value: ReportReason; label: string }[] = [
+    { value: "spam", label: t.admin.reasonSpam },
+    { value: "fraud", label: t.admin.reasonFraud },
+    { value: "inappropriate", label: t.admin.reasonInappropriate },
+    { value: "other", label: t.admin.reasonOther },
+  ];
 
   return (
     <div
@@ -219,7 +224,7 @@ function ReportModal({
     >
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-gray-900">Báo cáo sản phẩm</h2>
+          <h2 className="text-lg font-bold text-gray-900">{t.productDetail.reportTitle}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -232,15 +237,15 @@ function ReportModal({
         {success ? (
           <div className="mt-6 text-center">
             <p className="text-4xl">✓</p>
-            <p className="mt-3 font-semibold text-gray-800">Báo cáo đã được gửi</p>
+            <p className="mt-3 font-semibold text-gray-800">{t.productDetail.reportSentTitle}</p>
             <p className="mt-1 text-sm text-gray-500">
-              Cảm ơn bạn. Chúng tôi sẽ xem xét báo cáo này.
+              {t.productDetail.reportThanks}
             </p>
             <button
               onClick={onClose}
               className="mt-5 rounded-lg bg-gray-100 px-5 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-200"
             >
-              Đóng
+              {t.common.close}
             </button>
           </div>
         ) : (
@@ -250,14 +255,14 @@ function ReportModal({
           >
             <div>
               <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                Lý do báo cáo <span className="text-red-500">*</span>
+                {t.productDetail.reportReason} <span className="text-red-500">*</span>
               </label>
               <select
                 className="w-full rounded-lg border px-3 py-2.5 text-sm"
                 value={reason}
                 onChange={(e) => setReason(e.target.value as ReportReason)}
               >
-                {REPORT_REASONS.map((r) => (
+                {reportReasons.map((r) => (
                   <option key={r.value} value={r.value}>
                     {r.label}
                   </option>
@@ -267,11 +272,11 @@ function ReportModal({
 
             <div>
               <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                Mô tả thêm
+                {t.productDetail.reportMore}
               </label>
               <textarea
                 className="w-full rounded-lg border px-3 py-2.5 text-sm"
-                placeholder="Mô tả chi tiết vấn đề bạn gặp phải..."
+                placeholder={t.productDetail.reportDescPlaceholder}
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -288,13 +293,13 @@ function ReportModal({
                 onClick={onClose}
                 className="flex-1 rounded-lg border px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
               >
-                Hủy
+                {t.common.cancel}
               </button>
               <button
                 disabled={loading}
                 className="flex-1 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
               >
-                {loading ? "Đang gửi..." : "Gửi báo cáo"}
+                {loading ? t.admin.sending : t.productDetail.submitReport}
               </button>
             </div>
           </form>
@@ -342,6 +347,7 @@ function StarSelector({ value, onChange }: { value: number; onChange: (n: number
 export default function ProductDetailClient() {
   const { id } = useParams();
   const router = useRouter();
+  const { t } = useLanguage();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
@@ -374,8 +380,11 @@ export default function ProductDetailClient() {
 
   // Current user (from localStorage)
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   useEffect(() => {
+    const token = localStorage.getItem("accessToken");
+    setIsLoggedIn(!!token);
     const raw = localStorage.getItem("user");
     if (raw) {
       try {
@@ -422,41 +431,54 @@ export default function ProductDetailClient() {
   // ── Actions ──────────────────────────────────────────────────────────────
 
   async function handleChatWithSeller() {
+    if (!isLoggedIn) { router.push("/login"); return; }
     if (!product) return;
     try {
       setChatLoading(true);
       const conversation = await startConversation(product.id);
       router.push(`/chat/${conversation.id}`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Không thể bắt đầu cuộc trò chuyện");
+      toast.error(err instanceof Error ? err.message : t.chat.failedToLoad);
     } finally {
       setChatLoading(false);
     }
   }
 
   async function handleOrder() {
+    if (!isLoggedIn) { router.push("/login"); return; }
     if (!product) return;
     try {
       setOrderLoading(true);
       await createOrder(product.id);
       setOrderSuccess(true);
       setShowPaymentModal(false);
-      toast.success("Đặt hàng thành công!", {
-        description: "Xem đơn hàng của bạn trong phần Đơn hàng.",
-        action: { label: "Xem đơn hàng", onClick: () => router.push("/orders/my") },
+      toast.success(t.productDetail.orderSuccessToast, {
+        description: t.productDetail.orderSuccessDesc,
+        action: { label: t.productDetail.viewOrders, onClick: () => router.push("/orders/my") },
       });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Đặt hàng thất bại");
+      toast.error(err instanceof Error ? err.message : t.common.failed);
     } finally {
       setOrderLoading(false);
     }
   }
 
   function handleToggleWishlist() {
+    if (!isLoggedIn) { router.push("/login"); return; }
     if (!product) return;
     const isNow = toggleWishlist(product);
     setWished(isNow);
-    toast.success(isNow ? "Đã thêm vào danh sách yêu thích" : "Đã xóa khỏi danh sách yêu thích");
+    toast.success(isNow ? t.productDetail.addWishlist : t.productDetail.removeWishlist);
+  }
+
+  function handleOpenPaymentModal() {
+    if (!isLoggedIn) { router.push("/login"); return; }
+    setShowPaymentModal(true);
+  }
+
+  function handleOpenReport() {
+    if (!isLoggedIn) { router.push("/login"); return; }
+    setShowReport(true);
   }
 
   async function handleSubmitReport(reason: ReportReason, description: string) {
@@ -470,7 +492,7 @@ export default function ProductDetailClient() {
       });
       setReportSuccess(true);
     } catch (err) {
-      setReportError(err instanceof Error ? err.message : "Report failed");
+      setReportError(err instanceof Error ? err.message : t.common.failed);
     } finally {
       setReportLoading(false);
     }
@@ -495,14 +517,13 @@ export default function ProductDetailClient() {
       setReviewSuccess(true);
       setReviewComment("");
       setReviewRating(5);
-      toast.success("Đánh giá đã được gửi. Cảm ơn bạn!");
+      toast.success(t.productDetail.reviewSent);
 
-      // Cập nhật stats (điểm TB + distribution bars) sau khi review mới được thêm
       getProductReviewStats(product.id)
         .then(setReviewStats)
         .catch(() => {});
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gửi đánh giá thất bại");
+      toast.error(err instanceof Error ? err.message : t.common.failed);
     } finally {
       setReviewLoading(false);
     }
@@ -534,9 +555,9 @@ export default function ProductDetailClient() {
       <main className="flex min-h-screen flex-col items-center justify-center bg-gray-100 p-8">
         <EmptyState
           icon="🔍"
-          title="Không tìm thấy sản phẩm"
-          description="Sản phẩm này không tồn tại hoặc đã bị xóa."
-          action={{ label: "Xem tất cả sản phẩm", href: "/products" }}
+          title={t.productDetail.notFound}
+          description={t.productDetail.notFound}
+          action={{ label: t.productDetail.viewAll, href: "/products" }}
         />
       </main>
     );
@@ -568,7 +589,7 @@ export default function ProductDetailClient() {
                   sizes="(max-width: 768px) 100vw, 50vw"
                 />
               ) : (
-                <div className="flex h-full items-center justify-center text-gray-400">No image</div>
+                <div className="flex h-full items-center justify-center text-gray-400">{t.common.noImage}</div>
               )}
 
               {/* Prev arrow */}
@@ -629,7 +650,7 @@ export default function ProductDetailClient() {
               <button
                 type="button"
                 onClick={handleToggleWishlist}
-                title={wished ? "Remove from wishlist" : "Add to wishlist"}
+                title={wished ? t.productDetail.removeWishlist : t.productDetail.addWishlist}
                 className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border-2 border-gray-200 transition hover:border-red-300 hover:bg-red-50"
               >
                 <span className={`text-2xl leading-none ${wished ? "text-red-500" : "text-gray-400"}`}>
@@ -660,7 +681,7 @@ export default function ProductDetailClient() {
                       </div>
                       {product.discountCondition && (
                         <p className="mt-1 text-sm text-orange-600">
-                          Điều kiện: {product.discountCondition}
+                          {t.productDetail.discountCond} {product.discountCondition}
                         </p>
                       )}
                     </>
@@ -677,7 +698,7 @@ export default function ProductDetailClient() {
               {product.orderCount !== undefined && product.orderCount > 0 && (
                 <span className="flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-0.5 text-xs font-medium text-orange-600">
                   <span>🛒</span>
-                  {product.orderCount} người đã mua
+                  {product.orderCount} {t.productDetail.peopleBought}
                 </span>
               )}
             </div>
@@ -692,7 +713,7 @@ export default function ProductDetailClient() {
 
             {product.seller && (
               <p className="mt-4 text-sm text-gray-500">
-                Seller:{" "}
+                {t.productDetail.seller}:{" "}
                 <Link
                   href={`/profile/${product.seller.id}`}
                   className="font-semibold text-blue-600 hover:underline"
@@ -710,7 +731,7 @@ export default function ProductDetailClient() {
                   {reviewStats.averageRating.toFixed(1)}
                 </span>
                 <span className="text-sm text-gray-400">
-                  ({reviewStats.totalReviews} reviews)
+                  ({reviewStats.totalReviews} {t.productDetail.reviews.toLowerCase()})
                 </span>
               </div>
             )}
@@ -718,30 +739,30 @@ export default function ProductDetailClient() {
             {/* Buttons — seller vs buyer view */}
             {isSeller ? (
               <div className="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-4">
-                <p className="text-sm font-semibold text-blue-800">Đây là sản phẩm của bạn</p>
+                <p className="text-sm font-semibold text-blue-800">{t.productDetail.yourProduct}</p>
                 <p className="mt-0.5 text-xs text-blue-600">
-                  Người mua sẽ thấy nút Mua ngay và Chat tại đây.
+                  {t.productDetail.yourProductNote}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Link
                     href={`/products/${product.id}/edit`}
                     className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
                   >
-                    Chỉnh sửa sản phẩm
+                    {t.productDetail.editProduct}
                   </Link>
                   <Link
                     href="/products/my"
                     className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-blue-700 border border-blue-300 hover:bg-blue-50"
                   >
-                    Quản lý sản phẩm
+                    {t.productDetail.manageProduct}
                   </Link>
                 </div>
                 {product.status && product.status !== "active" && (
                   <p className="mt-2 text-xs text-amber-600">
-                    Trạng thái: <span className="font-semibold capitalize">{product.status}</span>
-                    {product.status === "pending" && " — đang chờ duyệt"}
-                    {product.status === "hidden" && " — đang ẩn"}
-                    {product.status === "rejected" && " — đã bị từ chối"}
+                    {t.admin.status}: <span className="font-semibold capitalize">{product.status}</span>
+                    {product.status === "pending" && ` — ${t.products.statusPending.toLowerCase()}`}
+                    {product.status === "hidden" && ` — ${t.products.statusHidden.toLowerCase()}`}
+                    {product.status === "rejected" && ` — ${t.products.statusRejected.toLowerCase()}`}
                   </p>
                 )}
               </div>
@@ -750,10 +771,10 @@ export default function ProductDetailClient() {
                 {!orderSuccess && (
                   <button
                     type="button"
-                    onClick={() => setShowPaymentModal(true)}
+                    onClick={handleOpenPaymentModal}
                     className="rounded-lg bg-blue-600 px-6 py-2.5 font-semibold text-white hover:bg-blue-700"
                   >
-                    Mua ngay
+                    {t.productDetail.buyNow}
                   </button>
                 )}
                 <button
@@ -762,35 +783,35 @@ export default function ProductDetailClient() {
                   disabled={chatLoading}
                   className="rounded-lg bg-green-600 px-6 py-2.5 font-semibold text-white hover:bg-green-700 disabled:opacity-60"
                 >
-                  {chatLoading ? "Đang kết nối..." : "Chat với người bán"}
+                  {chatLoading ? t.productDetail.connectingChat : t.productDetail.chatWithSeller}
                 </button>
               </div>
             )}
 
-            {/* Report button — chỉ hiện với buyer */}
+            {/* Report button */}
             {!isSeller && (
               <button
                 type="button"
-                onClick={() => setShowReport(true)}
+                onClick={handleOpenReport}
                 className="mt-4 flex items-center gap-1.5 text-sm text-gray-400 hover:text-red-500 transition-colors"
               >
                 <span>⚑</span>
-                <span>Báo cáo sản phẩm</span>
+                <span>{t.productDetail.report}</span>
               </button>
             )}
 
             {/* Tech Specs */}
             {product.techSpecs && (
               <div className="mt-8">
-                <h2 className="mb-3 text-xl font-semibold">Tech Specs</h2>
+                <h2 className="mb-3 text-xl font-semibold">{t.productDetail.techSpecs}</h2>
                 <ul className="grid grid-cols-1 gap-2 text-sm text-gray-600 md:grid-cols-2">
                   {product.techSpecs.cpu && <li><b>CPU:</b> {product.techSpecs.cpu}</li>}
                   {product.techSpecs.ram && <li><b>RAM:</b> {product.techSpecs.ram}</li>}
-                  {product.techSpecs.storage && <li><b>Storage:</b> {product.techSpecs.storage}</li>}
+                  {product.techSpecs.storage && <li><b>{t.products.storage}:</b> {product.techSpecs.storage}</li>}
                   {product.techSpecs.gpu && <li><b>GPU:</b> {product.techSpecs.gpu}</li>}
-                  {product.techSpecs.screen && <li><b>Screen:</b> {product.techSpecs.screen}</li>}
-                  {product.techSpecs.battery && <li><b>Battery:</b> {product.techSpecs.battery}</li>}
-                  {product.techSpecs.operatingSystem && <li><b>OS:</b> {product.techSpecs.operatingSystem}</li>}
+                  {product.techSpecs.screen && <li><b>{t.products.screen}:</b> {product.techSpecs.screen}</li>}
+                  {product.techSpecs.battery && <li><b>{t.products.battery}:</b> {product.techSpecs.battery}</li>}
+                  {product.techSpecs.operatingSystem && <li><b>{t.products.os}:</b> {product.techSpecs.operatingSystem}</li>}
                 </ul>
               </div>
             )}
@@ -799,7 +820,7 @@ export default function ProductDetailClient() {
 
         {/* ── Reviews section ───────────────────────────────────────────────── */}
         <div className="rounded-xl bg-white p-6 shadow">
-          <h2 className="text-2xl font-bold">Đánh giá người bán</h2>
+          <h2 className="text-2xl font-bold">{t.productDetail.sellerReviews}</h2>
 
           {/* Stats */}
           {reviewStats && reviewStats.totalReviews > 0 && (
@@ -810,7 +831,7 @@ export default function ProductDetailClient() {
                   {reviewStats.averageRating.toFixed(1)}
                 </span>
                 <StarDisplay rating={reviewStats.averageRating} size="lg" />
-                <span className="mt-1 text-sm text-gray-500">{reviewStats.totalReviews} reviews</span>
+                <span className="mt-1 text-sm text-gray-500">{reviewStats.totalReviews} {t.productDetail.reviews.toLowerCase()}</span>
               </div>
 
               {/* Distribution bars */}
@@ -840,21 +861,21 @@ export default function ProductDetailClient() {
           {/* Review form */}
           {isSeller ? (
             <div className="mt-6 rounded-xl border border-dashed border-gray-200 bg-gray-50 p-4 text-center text-sm text-gray-400">
-              Người mua sau khi đặt hàng sẽ có thể gửi đánh giá cho bạn tại đây.
+              {t.productDetail.sellerReviewNote}
             </div>
           ) : currentUserId ? (
             <div className="mt-6 rounded-xl border border-gray-200 p-5">
-              <h3 className="mb-3 font-semibold text-gray-800">Viết đánh giá</h3>
+              <h3 className="mb-3 font-semibold text-gray-800">{t.productDetail.writeReview}</h3>
 
               {reviewSuccess ? (
-                <p className="text-sm text-green-600">✓ Đánh giá đã được gửi. Cảm ơn bạn!</p>
+                <p className="text-sm text-green-600">✓ {t.productDetail.reviewSent}</p>
               ) : (
                 <form onSubmit={handleSubmitReview} className="space-y-3">
                   <StarSelector value={reviewRating} onChange={setReviewRating} />
 
                   <textarea
                     className="w-full rounded-lg border px-4 py-3 text-sm"
-                    placeholder="Chia sẻ trải nghiệm của bạn với người bán... (tùy chọn)"
+                    placeholder={t.productDetail.reviewPlaceholder}
                     rows={3}
                     value={reviewComment}
                     onChange={(e) => setReviewComment(e.target.value)}
@@ -864,14 +885,14 @@ export default function ProductDetailClient() {
                     disabled={reviewLoading || reviewRating < 1}
                     className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
                   >
-                    {reviewLoading ? "Đang gửi..." : "Gửi đánh giá"}
+                    {reviewLoading ? t.admin.sending : t.productDetail.submitReview}
                   </button>
                 </form>
               )}
             </div>
           ) : (
             <p className="mt-6 text-sm text-gray-400">
-              <Link href="/login" className="text-blue-600 hover:underline">Đăng nhập</Link> để gửi đánh giá.
+              <Link href="/login" className="text-blue-600 hover:underline">{t.auth.login}</Link> {t.productDetail.loginToReview}
             </p>
           )}
 
@@ -880,8 +901,8 @@ export default function ProductDetailClient() {
             <div className="mt-6">
               <EmptyState
                 icon="⭐"
-                title="Chưa có đánh giá nào"
-                description={isSeller ? undefined : "Hãy là người đầu tiên đánh giá người bán này."}
+                title={t.productDetail.noReviews}
+                description={isSeller ? undefined : t.productDetail.noReviews}
               />
             </div>
           ) : (
@@ -920,6 +941,7 @@ export default function ProductDetailClient() {
           loading={reportLoading}
           error={reportError}
           success={reportSuccess}
+          t={t}
         />
       )}
 
@@ -929,6 +951,7 @@ export default function ProductDetailClient() {
           onClose={() => setShowPaymentModal(false)}
           onConfirm={handleOrder}
           loading={orderLoading}
+          t={t}
         />
       )}
     </main>

@@ -7,6 +7,7 @@ import { uploadProductImage } from "../../../lib/products";
 import { getCategories } from "../../../lib/categories";
 import type { Product, Category } from "../../../types/product";
 import { requireAuth } from "../../../lib/requireAuth";
+import { useLanguage } from "../../../contexts/LanguageContext";
 
 type CreateProductPayload = {
   title: string;
@@ -34,6 +35,7 @@ type CreateProductPayload = {
 
 export default function CreateProductPage() {
   const router = useRouter();
+  const { t } = useLanguage();
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -66,7 +68,7 @@ export default function CreateProductPage() {
     if (!requireAuth()) return;
     getCategories()
       .then(setCategories)
-      .catch(() => setCategoriesError("Could not load categories"));
+      .catch(() => setCategoriesError(t.common.error));
   }, []);
 
   const selectedCategory = categories.find((c) => c.id === form.categoryId);
@@ -116,7 +118,7 @@ export default function CreateProductPage() {
 
       router.push("/products/my");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Create product failed");
+      setError(err instanceof Error ? err.message : t.common.error);
     } finally {
       setLoading(false);
     }
@@ -125,8 +127,8 @@ export default function CreateProductPage() {
   return (
     <main className="min-h-screen bg-gray-100 p-8">
       <div className="mx-auto max-w-3xl rounded-2xl bg-white p-8 shadow">
-        <h1 className="text-3xl font-bold">Create Product</h1>
-        <p className="mt-2 text-gray-500">Add a new TechMate product</p>
+        <h1 className="text-3xl font-bold">{t.products.createProduct}</h1>
+        <p className="mt-2 text-gray-500">{t.products.fillInfo}</p>
 
         {error && (
           <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
@@ -136,11 +138,11 @@ export default function CreateProductPage() {
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label className="mb-2 block font-semibold">Ảnh sản phẩm</label>
+            <label className="mb-2 block font-semibold">{t.products.productImages}</label>
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-8 hover:border-blue-400 hover:bg-blue-50 transition">
               <span className="text-3xl">📷</span>
-              <span className="mt-2 text-sm font-medium text-gray-600">Nhấn để chọn ảnh</span>
-              <span className="text-xs text-gray-400">JPEG, PNG, WEBP · Có thể chọn nhiều ảnh cùng lúc</span>
+              <span className="mt-2 text-sm font-medium text-gray-600">{t.products.clickToSelect}</span>
+              <span className="text-xs text-gray-400">JPEG, PNG, WEBP · {t.products.addImages}</span>
               <input
                 type="file"
                 multiple
@@ -165,7 +167,7 @@ export default function CreateProductPage() {
                     />
                     {idx === 0 && (
                       <span className="absolute left-0 top-0 rounded-br-lg rounded-tl-lg bg-blue-500 px-1.5 py-0.5 text-xs font-bold text-white">
-                        Chính
+                        {t.products.main}
                       </span>
                     )}
                     <button
@@ -183,7 +185,7 @@ export default function CreateProductPage() {
 
           <input
             className="w-full rounded-lg border px-4 py-3"
-            placeholder="Title"
+            placeholder={t.products.nameRequired}
             value={form.title}
             onChange={(e) => updateField("title", e.target.value)}
             required
@@ -191,7 +193,7 @@ export default function CreateProductPage() {
 
           <textarea
             className="w-full rounded-lg border px-4 py-3"
-            placeholder="Description"
+            placeholder={t.products.description}
             value={form.description}
             onChange={(e) => updateField("description", e.target.value)}
           />
@@ -199,7 +201,7 @@ export default function CreateProductPage() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <input
               className="rounded-lg border px-4 py-3"
-              placeholder="Price"
+              placeholder={t.products.priceRequired}
               type="number"
               min="0"
               value={form.price}
@@ -209,7 +211,7 @@ export default function CreateProductPage() {
 
             <input
               className="rounded-lg border px-4 py-3"
-              placeholder="Currency"
+              placeholder={t.products.currency}
               value={form.currency}
               onChange={(e) => updateField("currency", e.target.value)}
             />
@@ -220,18 +222,18 @@ export default function CreateProductPage() {
             value={form.condition}
             onChange={(e) => updateField("condition", e.target.value)}
           >
-            <option value="new">New</option>
-            <option value="like_new">Like new</option>
-            <option value="used">Used</option>
+            <option value="new">{t.products.conditionNew}</option>
+            <option value="like_new">{t.products.conditionLikeNew}</option>
+            <option value="used">{t.products.conditionUsed}</option>
           </select>
 
           {/* Discount section */}
           <div className="rounded-xl border border-orange-200 bg-orange-50 p-4 space-y-3">
-            <h2 className="font-semibold text-orange-700">Khuyến mãi (tùy chọn)</h2>
+            <h2 className="font-semibold text-orange-700">{t.products.promotionOptional}</h2>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Giảm giá (%)
+                  {t.products.discountPercent}
                 </label>
                 <input
                   className="w-full rounded-lg border px-4 py-2.5 text-sm"
@@ -244,7 +246,7 @@ export default function CreateProductPage() {
                 />
                 {form.price && form.discountPercent && Number(form.discountPercent) > 0 && (
                   <p className="mt-1 text-xs text-orange-600">
-                    Giá sau giảm:{" "}
+                    {t.products.priceAfterDiscount}:{" "}
                     <span className="font-semibold">
                       {Math.round(Number(form.price) * (1 - Number(form.discountPercent) / 100)).toLocaleString("vi-VN")} {form.currency}
                     </span>
@@ -253,11 +255,11 @@ export default function CreateProductPage() {
               </div>
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Điều kiện giảm giá
+                  {t.products.discountConditionOptional}
                 </label>
                 <input
                   className="w-full rounded-lg border px-4 py-2.5 text-sm"
-                  placeholder="vd. Thanh toán MoMo, mua kèm phụ kiện..."
+                  placeholder={t.products.discountConditionPlaceholder}
                   value={form.discountCondition}
                   onChange={(e) => updateField("discountCondition", e.target.value)}
                 />
@@ -268,14 +270,14 @@ export default function CreateProductPage() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <input
               className="rounded-lg border px-4 py-3"
-              placeholder="Brand"
+              placeholder={t.products.brand}
               value={form.brand}
               onChange={(e) => updateField("brand", e.target.value)}
             />
 
             <input
               className="rounded-lg border px-4 py-3"
-              placeholder="Model name"
+              placeholder={t.products.modelName}
               value={form.modelName}
               onChange={(e) => updateField("modelName", e.target.value)}
             />
@@ -283,13 +285,13 @@ export default function CreateProductPage() {
 
           <input
             className="w-full rounded-lg border px-4 py-3"
-            placeholder="Location"
+            placeholder={t.products.location}
             value={form.location}
             onChange={(e) => updateField("location", e.target.value)}
           />
 
           <div>
-            <label className="mb-2 block font-semibold">Category</label>
+            <label className="mb-2 block font-semibold">{t.products.category}</label>
             {categoriesError ? (
               <p className="text-sm text-red-500">{categoriesError}</p>
             ) : (
@@ -299,7 +301,7 @@ export default function CreateProductPage() {
                 onChange={(e) => updateField("categoryId", e.target.value)}
                 required
               >
-                <option value="">-- Select category --</option>
+                <option value="">{t.products.selectCategory}</option>
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
                     {cat.name}
@@ -309,19 +311,19 @@ export default function CreateProductPage() {
             )}
           </div>
 
-          <h2 className="pt-4 text-xl font-semibold">Tech Specs</h2>
-          <p className="text-sm text-gray-400">Leave blank any fields that don't apply.</p>
+          <h2 className="pt-4 text-xl font-semibold">{t.products.techSpecs}</h2>
+          <p className="text-sm text-gray-400">{t.products.techSpecsOptional}</p>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {(
               [
-                ["cpu", "CPU"],
-                ["ram", "RAM"],
-                ["storage", "Storage"],
-                ["gpu", "GPU"],
-                ["screen", "Screen"],
-                ["battery", "Battery"],
-                ["operatingSystem", "Operating System"],
+                ["cpu", t.products.cpu],
+                ["ram", t.products.ram],
+                ["storage", t.products.storage],
+                ["gpu", t.products.gpu],
+                ["screen", t.products.screen],
+                ["battery", t.products.battery],
+                ["operatingSystem", t.products.os],
               ] as const
             ).map(([name, label]) => (
               <input
@@ -338,7 +340,7 @@ export default function CreateProductPage() {
             disabled={loading}
             className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
           >
-            {loading ? "Creating..." : "Create Product"}
+            {loading ? t.products.creating : t.products.createProduct}
           </button>
         </form>
       </div>

@@ -11,12 +11,14 @@ import {
 import { useRouter } from "next/navigation";
 import { login, saveAuth, resendOtp, verifyOtp } from "../../lib/auth";
 import { ApiError } from "../../lib/api";
+import { useLanguage } from "../../contexts/LanguageContext";
 
 const OTP_LENGTH = 6;
 const COOLDOWN_SECONDS = 60;
 
 export default function LoginPage() {
   const router = useRouter();
+  const { t } = useLanguage();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,7 +36,6 @@ export default function LoginPage() {
   const [resendMsg, setResendMsg] = useState("");
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  // Focus ô đầu tiên khi bước OTP xuất hiện
   useEffect(() => {
     if (otpEmail) {
       setTimeout(() => inputRefs.current[0]?.focus(), 50);
@@ -42,7 +43,6 @@ export default function LoginPage() {
     }
   }, [otpEmail]);
 
-  // Đếm ngược cooldown
   useEffect(() => {
     if (countdown <= 0) return;
     const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
@@ -58,13 +58,12 @@ export default function LoginPage() {
       const data = await login({ email, password });
       saveAuth(data);
 
-      // Kích hoạt trình duyệt lưu mật khẩu
       if (typeof window !== "undefined" && "PasswordCredential" in window) {
         try {
           const cred = new (window as any).PasswordCredential({ id: email, password });
           await navigator.credentials.store(cred);
         } catch {
-          // Không bắt buộc — trình duyệt cũ hoặc user từ chối thì bỏ qua
+          // ignore
         }
       }
 
@@ -72,18 +71,17 @@ export default function LoginPage() {
     } catch (err) {
       if (err instanceof ApiError && err.code === "EMAIL_NOT_VERIFIED") {
         const targetEmail = err.email ?? email;
-        // Tự động gửi OTP rồi hiện step nhập OTP
         try {
           await resendOtp({ email: targetEmail });
         } catch {
-          // Bỏ qua lỗi nếu OTP còn hạn (cooldown), vẫn cho nhập
+          // ignore
         }
         setOtpEmail(targetEmail);
         setDigits(Array(OTP_LENGTH).fill(""));
         setOtpError("");
         setResendMsg("");
       } else {
-        setError(err instanceof Error ? err.message : "Đăng nhập thất bại");
+        setError(err instanceof Error ? err.message : t.auth.invalidCredentials);
       }
     } finally {
       setLoading(false);
@@ -99,7 +97,7 @@ export default function LoginPage() {
       saveAuth(data);
       router.push("/products");
     } catch (err) {
-      setOtpError(err instanceof Error ? err.message : "Xác thực thất bại");
+      setOtpError(err instanceof Error ? err.message : t.verify.title);
       setDigits(Array(OTP_LENGTH).fill(""));
       setTimeout(() => inputRefs.current[0]?.focus(), 50);
     } finally {
@@ -149,12 +147,12 @@ export default function LoginPage() {
     setResendLoading(true);
     try {
       await resendOtp({ email: otpEmail });
-      setResendMsg("Mã OTP mới đã được gửi đến email của bạn");
+      setResendMsg(t.verify.resend);
       setCountdown(COOLDOWN_SECONDS);
       setDigits(Array(OTP_LENGTH).fill(""));
       setTimeout(() => inputRefs.current[0]?.focus(), 50);
     } catch (err) {
-      setResendMsg(err instanceof Error ? err.message : "Gửi lại thất bại");
+      setResendMsg(err instanceof Error ? err.message : t.common.failed);
     } finally {
       setResendLoading(false);
     }
@@ -169,32 +167,21 @@ export default function LoginPage() {
 
   const otpComplete = digits.every((d) => d !== "");
 
-  // ---- Bước nhập OTP ----
+  // ---- OTP step ----
   if (otpEmail) {
     return (
       <main className="min-h-screen flex items-center justify-center bg-gray-100 px-4">
         <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow">
           <div className="text-center">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-blue-100">
-              <svg
-                className="h-8 w-8 text-blue-600"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                />
+              <svg className="h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                  d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
               </svg>
             </div>
-            <h1 className="text-2xl font-bold text-gray-900">Xác thực email</h1>
-            <p className="mt-2 text-sm text-gray-500">Mã OTP đã được gửi đến</p>
-            <p className="mt-1 font-semibold text-blue-600 text-sm">
-              {maskEmail(otpEmail)}
-            </p>
+            <h1 className="text-2xl font-bold text-gray-900">{t.verify.title}</h1>
+            <p className="mt-2 text-sm text-gray-500">{t.verify.subtitle}</p>
+            <p className="mt-1 font-semibold text-blue-600 text-sm">{maskEmail(otpEmail)}</p>
           </div>
 
           {otpError && (
@@ -204,25 +191,20 @@ export default function LoginPage() {
           )}
 
           {resendMsg && !otpError && (
-            <div
-              className={`mt-4 rounded-lg p-3 text-sm text-center border ${
-                resendMsg.includes("đã được gửi")
-                  ? "bg-green-50 border-green-200 text-green-700"
-                  : "bg-red-50 border-red-200 text-red-600"
-              }`}
-            >
+            <div className={`mt-4 rounded-lg p-3 text-sm text-center border ${
+              resendMsg === t.verify.resend
+                ? "bg-green-50 border-green-200 text-green-700"
+                : "bg-red-50 border-red-200 text-red-600"
+            }`}>
               {resendMsg}
             </div>
           )}
 
-          {/* 6 ô OTP */}
           <div className="mt-8 flex justify-center gap-3">
             {digits.map((digit, i) => (
               <input
                 key={i}
-                ref={(el) => {
-                  inputRefs.current[i] = el;
-                }}
+                ref={(el) => { inputRefs.current[i] = el; }}
                 type="text"
                 inputMode="numeric"
                 maxLength={1}
@@ -233,18 +215,13 @@ export default function LoginPage() {
                 disabled={otpLoading}
                 className={`h-14 w-12 rounded-xl border-2 text-center text-xl font-bold outline-none transition-all
                   disabled:bg-gray-50 disabled:cursor-not-allowed
-                  ${digit
-                    ? "border-blue-500 bg-blue-50 text-blue-700"
-                    : "border-gray-300 text-gray-900"
-                  }
+                  ${digit ? "border-blue-500 bg-blue-50 text-blue-700" : "border-gray-300 text-gray-900"}
                   focus:border-blue-500 focus:ring-2 focus:ring-blue-100`}
               />
             ))}
           </div>
 
-          <p className="mt-3 text-center text-xs text-gray-400">
-            Mã có hiệu lực trong 10 phút • Nhập xong tự động xác thực
-          </p>
+          <p className="mt-3 text-center text-xs text-gray-400">{t.verify.validity}</p>
 
           <button
             onClick={() => submitOtp(digits.join(""))}
@@ -255,31 +232,20 @@ export default function LoginPage() {
             {otpLoading ? (
               <span className="flex items-center justify-center gap-2">
                 <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  />
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8v8H4z"
-                  />
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                 </svg>
-                Đang xác thực...
+                {t.verify.verifying}
               </span>
             ) : (
-              "Xác thực"
+              t.verify.enterOtp
             )}
           </button>
 
           <div className="mt-4 text-center">
             {countdown > 0 ? (
               <span className="text-sm text-gray-400">
-                Gửi lại mã sau{" "}
+                {t.verify.resend}{" "}
                 <span className="font-semibold tabular-nums">{countdown}s</span>
               </span>
             ) : (
@@ -289,7 +255,7 @@ export default function LoginPage() {
                 disabled={resendLoading}
                 className="text-sm font-medium text-blue-600 hover:text-blue-700 disabled:text-gray-400 disabled:cursor-not-allowed"
               >
-                {resendLoading ? "Đang gửi..." : "Gửi lại mã"}
+                {resendLoading ? t.verify.sending : t.verify.resend}
               </button>
             )}
           </div>
@@ -304,7 +270,7 @@ export default function LoginPage() {
               }}
               className="text-sm text-gray-500 hover:text-gray-700"
             >
-              ← Quay lại đăng nhập
+              ← {t.auth.login}
             </button>
           </div>
         </div>
@@ -312,15 +278,15 @@ export default function LoginPage() {
     );
   }
 
-  // ---- Bước đăng nhập thường ----
+  // ---- Login step ----
   return (
     <main className="min-h-screen flex items-center justify-center bg-gray-100 px-4">
       <form
         onSubmit={handleSubmit}
         className="w-full max-w-md rounded-2xl bg-white p-8 shadow"
       >
-        <h1 className="text-2xl font-bold text-gray-900">Đăng nhập</h1>
-        <p className="mt-2 text-sm text-gray-500">Chào mừng trở lại TechMate</p>
+        <h1 className="text-2xl font-bold text-gray-900">{t.auth.login}</h1>
+        <p className="mt-2 text-sm text-gray-500">{t.auth.welcomeBack}</p>
 
         {error && (
           <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
@@ -329,7 +295,7 @@ export default function LoginPage() {
         )}
 
         <div className="mt-6">
-          <label className="text-sm font-medium text-gray-700">Email</label>
+          <label className="text-sm font-medium text-gray-700">{t.auth.email}</label>
           <input
             className="mt-2 w-full rounded-lg border px-4 py-3 outline-none focus:border-blue-500"
             value={email}
@@ -337,13 +303,13 @@ export default function LoginPage() {
             type="email"
             name="email"
             autoComplete="email"
-            placeholder="example@gmail.com"
+            placeholder={t.auth.enterEmail}
             required
           />
         </div>
 
         <div className="mt-4">
-          <label className="text-sm font-medium text-gray-700">Mật khẩu</label>
+          <label className="text-sm font-medium text-gray-700">{t.auth.password}</label>
           <div className="relative mt-2">
             <input
               className="w-full rounded-lg border px-4 py-3 pr-11 outline-none focus:border-blue-500"
@@ -352,7 +318,7 @@ export default function LoginPage() {
               type={showPassword ? "text" : "password"}
               name="password"
               autoComplete="current-password"
-              placeholder="Nhập mật khẩu"
+              placeholder={t.auth.enterPassword}
               required
               minLength={6}
               maxLength={32}
@@ -361,7 +327,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+              aria-label={showPassword ? t.auth.hidePassword : t.auth.showPassword}
             >
               {showPassword ? "🙈" : "👁️"}
             </button>
@@ -372,13 +338,13 @@ export default function LoginPage() {
           disabled={loading}
           className="mt-6 w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
-          {loading ? "Đang đăng nhập..." : "Đăng nhập"}
+          {loading ? t.auth.loggingIn : t.auth.login}
         </button>
 
         <p className="mt-4 text-center text-sm text-gray-600">
-          Chưa có tài khoản?{" "}
+          {t.auth.noAccount}{" "}
           <a className="font-semibold text-blue-600" href="/register">
-            Đăng ký
+            {t.auth.register}
           </a>
         </p>
       </form>

@@ -17,9 +17,11 @@ import { socket } from "../../../lib/socket";
 
 import type { Conversation } from "../../../types/conversation";
 import type { Message } from "../../../types/message";
+import { useLanguage } from "../../../contexts/LanguageContext";
 
 export default function ChatDetailPage() {
   const { id } = useParams();
+  const { t } = useLanguage();
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [conversation, setConversation] = useState<Conversation | null>(null);
@@ -57,7 +59,7 @@ export default function ChatDetailPage() {
 
       await refreshConversationList();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load chat");
+      setError(err instanceof Error ? err.message : t.chat.failedToLoad);
     } finally {
       setLoading(false);
     }
@@ -110,7 +112,7 @@ export default function ChatDetailPage() {
     }
 
     if (!token) {
-      setError("Unauthorized. Please login again.");
+      setError(t.chat.unauthorized);
       setLoading(false);
       return;
     }
@@ -158,7 +160,7 @@ export default function ChatDetailPage() {
     }
 
     function handleConnectError() {
-      setError("Socket connection failed. Please login again.");
+      setError(t.chat.socketError);
     }
 
     socket.on("connect", handleConnect);
@@ -210,14 +212,14 @@ export default function ChatDetailPage() {
 
       setContent("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to send message");
+      setError(err instanceof Error ? err.message : t.chat.failedToSend);
     } finally {
       setSending(false);
     }
   }
 
   if (loading) {
-    return <p className="p-8">Loading chat...</p>;
+    return <p className="p-8">{t.chat.loadingChat}</p>;
   }
 
   if (error) {
@@ -227,7 +229,7 @@ export default function ChatDetailPage() {
           <p className="text-red-600">{error}</p>
 
           <Link href="/products" className="mt-4 inline-block text-blue-600">
-            Back to products
+            {t.chat.backToProducts}
           </Link>
         </div>
       </main>

@@ -11,6 +11,7 @@ import type { Category } from "../../../types/product";
 import { requireAdmin } from "../../../lib/requireAuth";
 import { SkeletonTableRows } from "../../../components/Skeleton";
 import { EmptyState } from "../../../components/EmptyState";
+import { useLanguage } from "../../../contexts/LanguageContext";
 
 const CATEGORY_TYPES = [
   "laptop",
@@ -31,11 +32,11 @@ function toSlug(name: string) {
 }
 
 export default function AdminCategoriesPage() {
+  const { t } = useLanguage();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Create form
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState("");
   const [newSlug, setNewSlug] = useState("");
@@ -43,7 +44,6 @@ export default function AdminCategoriesPage() {
   const [createLoading, setCreateLoading] = useState(false);
   const [createError, setCreateError] = useState("");
 
-  // Edit form
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editSlug, setEditSlug] = useState("");
@@ -63,7 +63,7 @@ export default function AdminCategoriesPage() {
       const data = await getCategories();
       setCategories(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load categories");
+      setError(err instanceof Error ? err.message : t.common.error);
     } finally {
       setLoading(false);
     }
@@ -90,7 +90,7 @@ export default function AdminCategoriesPage() {
       setNewType("laptop");
       setShowCreate(false);
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : "Create failed");
+      setCreateError(err instanceof Error ? err.message : t.common.failed);
     } finally {
       setCreateLoading(false);
     }
@@ -124,20 +124,19 @@ export default function AdminCategoriesPage() {
       );
       setEditingId(null);
     } catch (err) {
-      setEditError(err instanceof Error ? err.message : "Update failed");
+      setEditError(err instanceof Error ? err.message : t.common.failed);
     } finally {
       setEditLoading(false);
     }
   }
 
   async function handleDelete(cat: Category) {
-    if (!window.confirm(`Delete category "${cat.name}"? This cannot be undone.`))
-      return;
+    if (!window.confirm(`${t.admin.delete} "${cat.name}"?`)) return;
     try {
       await deleteCategory(cat.id);
       setCategories((prev) => prev.filter((c) => c.id !== cat.id));
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Delete failed");
+      alert(err instanceof Error ? err.message : t.common.failed);
     }
   }
 
@@ -151,7 +150,7 @@ export default function AdminCategoriesPage() {
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b bg-gray-50">
-                  {["Name", "Slug", "Type", "Actions"].map((h) => (
+                  {["Name", "Slug", t.admin.categoryType, t.admin.actions].map((h) => (
                     <th key={h} className="p-4 text-sm font-semibold text-gray-500">{h}</th>
                   ))}
                 </tr>
@@ -169,13 +168,10 @@ export default function AdminCategoriesPage() {
   return (
     <main className="min-h-screen bg-gray-100 p-8">
       <div className="mx-auto max-w-5xl">
-        {/* HEADER */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold">Categories</h1>
-            <p className="mt-1 text-gray-500">
-              Manage product categories. Changes affect create/edit product forms.
-            </p>
+            <h1 className="text-3xl font-bold">{t.admin.categories}</h1>
+            <p className="mt-1 text-gray-500">{t.admin.categoriesDesc}</p>
           </div>
 
           <button
@@ -185,19 +181,17 @@ export default function AdminCategoriesPage() {
             }}
             className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700"
           >
-            {showCreate ? "Cancel" : "+ New Category"}
+            {showCreate ? t.admin.cancel : `+ ${t.admin.newCategory}`}
           </button>
         </div>
 
-        {/* PAGE ERROR */}
         {error && (
           <div className="mt-4 rounded-lg bg-red-50 p-4 text-red-600">{error}</div>
         )}
 
-        {/* CREATE FORM */}
         {showCreate && (
           <div className="mt-6 rounded-xl bg-white p-6 shadow">
-            <h2 className="mb-4 text-lg font-semibold">New Category</h2>
+            <h2 className="mb-4 text-lg font-semibold">{t.admin.newCategory}</h2>
 
             {createError && (
               <p className="mb-3 text-sm text-red-600">{createError}</p>
@@ -206,7 +200,7 @@ export default function AdminCategoriesPage() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Name <span className="text-red-500">*</span>
+                  {t.admin.categoryName} <span className="text-red-500">*</span>
                 </label>
                 <input
                   className="w-full rounded-lg border px-3 py-2 text-sm"
@@ -230,17 +224,15 @@ export default function AdminCategoriesPage() {
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Type <span className="text-red-500">*</span>
+                  {t.admin.categoryType} <span className="text-red-500">*</span>
                 </label>
                 <select
                   className="w-full rounded-lg border px-3 py-2 text-sm"
                   value={newType}
                   onChange={(e) => setNewType(e.target.value)}
                 >
-                  {CATEGORY_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
+                  {CATEGORY_TYPES.map((tp) => (
+                    <option key={tp} value={tp}>{tp}</option>
                   ))}
                 </select>
               </div>
@@ -252,41 +244,39 @@ export default function AdminCategoriesPage() {
                 onClick={handleCreate}
                 className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
               >
-                {createLoading ? "Creating..." : "Create Category"}
+                {createLoading ? t.common.loading : t.admin.create}
               </button>
 
               <button
                 onClick={() => setShowCreate(false)}
                 className="rounded-lg border px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
               >
-                Cancel
+                {t.admin.cancel}
               </button>
             </div>
           </div>
         )}
 
-        {/* TABLE */}
         <div className="mt-6 overflow-hidden rounded-xl bg-white shadow">
           {categories.length === 0 ? (
             <EmptyState
               icon="🏷️"
-              title="Chưa có danh mục nào"
-              description="Tạo danh mục đầu tiên bằng form phía trên."
+              title={t.admin.noCategories}
+              description={t.admin.noCategoriesHint}
             />
           ) : (
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                 <tr>
-                  <th className="px-6 py-4">Name</th>
+                  <th className="px-6 py-4">{t.admin.categoryName}</th>
                   <th className="px-6 py-4">Slug</th>
-                  <th className="px-6 py-4">Type</th>
-                  <th className="px-6 py-4 text-right">Actions</th>
+                  <th className="px-6 py-4">{t.admin.categoryType}</th>
+                  <th className="px-6 py-4 text-right">{t.admin.actions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {categories.map((cat) =>
                   editingId === cat.id ? (
-                    // EDIT ROW
                     <tr key={cat.id} className="bg-blue-50">
                       <td className="px-4 py-3">
                         <input
@@ -309,10 +299,8 @@ export default function AdminCategoriesPage() {
                           value={editType}
                           onChange={(e) => setEditType(e.target.value)}
                         >
-                          {CATEGORY_TYPES.map((t) => (
-                            <option key={t} value={t}>
-                              {t}
-                            </option>
+                          {CATEGORY_TYPES.map((tp) => (
+                            <option key={tp} value={tp}>{tp}</option>
                           ))}
                           {!CATEGORY_TYPES.includes(editType) && (
                             <option value={editType}>{editType}</option>
@@ -330,27 +318,22 @@ export default function AdminCategoriesPage() {
                               onClick={handleUpdate}
                               className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
                             >
-                              {editLoading ? "Saving..." : "Save"}
+                              {editLoading ? t.common.loading : t.admin.save}
                             </button>
                             <button
                               onClick={cancelEdit}
                               className="rounded-lg border px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100"
                             >
-                              Cancel
+                              {t.admin.cancel}
                             </button>
                           </div>
                         </div>
                       </td>
                     </tr>
                   ) : (
-                    // DISPLAY ROW
                     <tr key={cat.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 font-medium text-gray-900">
-                        {cat.name}
-                      </td>
-                      <td className="px-6 py-4 font-mono text-gray-500">
-                        {cat.slug}
-                      </td>
+                      <td className="px-6 py-4 font-medium text-gray-900">{cat.name}</td>
+                      <td className="px-6 py-4 font-mono text-gray-500">{cat.slug}</td>
                       <td className="px-6 py-4">
                         <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">
                           {cat.type}
@@ -362,13 +345,13 @@ export default function AdminCategoriesPage() {
                             onClick={() => startEdit(cat)}
                             className="rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-200"
                           >
-                            Edit
+                            {t.admin.edit}
                           </button>
                           <button
                             onClick={() => handleDelete(cat)}
                             className="rounded-lg bg-red-100 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-200"
                           >
-                            Delete
+                            {t.admin.delete}
                           </button>
                         </div>
                       </td>
@@ -381,7 +364,7 @@ export default function AdminCategoriesPage() {
         </div>
 
         <p className="mt-4 text-center text-sm text-gray-400">
-          {categories.length} {categories.length === 1 ? "category" : "categories"} total
+          {categories.length} {categories.length === 1 ? t.admin.categories.slice(0, -1) : t.admin.categories}
         </p>
       </div>
     </main>

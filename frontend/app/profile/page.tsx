@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { getMe, updateMe, uploadAvatar } from "../../lib/users";
 import type { User } from "../../types/auth";
 import { requireAuth } from "../../lib/requireAuth";
+import { useLanguage } from "../../contexts/LanguageContext";
 
 const VIET_BANKS = [
   { id: "970436", name: "Vietcombank (VCB)" },
@@ -119,6 +120,7 @@ function formatDate(d?: string | null) {
 }
 
 export default function ProfilePage() {
+  const { t } = useLanguage();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -275,11 +277,11 @@ export default function ProfilePage() {
                       : "bg-blue-100 text-blue-700"
                   }`}
                 >
-                  {user.role === "ADMIN" ? "Quản trị viên" : "Người dùng"}
+                  {user.role === "ADMIN" ? t.profile.admin : t.profile.user}
                 </span>
                 {user.createdAt && (
                   <span className="text-xs text-gray-400">
-                    Thành viên từ{" "}
+                    {t.profile.memberSince}{" "}
                     {new Date(user.createdAt).toLocaleDateString("vi-VN", {
                       year: "numeric",
                       month: "long",
@@ -294,49 +296,49 @@ export default function ProfilePage() {
             <p className="mt-3 text-sm text-red-600">{avatarError}</p>
           )}
           {avatarUploading && (
-            <p className="mt-3 text-sm text-blue-600">Đang tải ảnh lên…</p>
+            <p className="mt-3 text-sm text-blue-600">{t.profile.uploadingImage}…</p>
           )}
 
           {!editing && (
             <>
               <dl className="mt-6">
-                <InfoRow label="Số điện thoại" value={user.phone} />
-                <InfoRow label="Ngày sinh" value={formatDate(user.dateOfBirth)} />
-                <InfoRow label="Quê quán" value={user.hometown} />
-                <InfoRow label="Số CCCD" value={user.cccd} />
+                <InfoRow label={t.profile.phone} value={user.phone} />
+                <InfoRow label={t.profile.birthDate} value={formatDate(user.dateOfBirth)} />
+                <InfoRow label={t.profile.hometown} value={user.hometown} />
+                <InfoRow label={t.profile.idCard} value={user.cccd} />
               </dl>
 
               {/* Payment info display */}
               {(user.bankId || user.momoPhone) && (
                 <div className="mt-6 rounded-xl border border-blue-100 bg-blue-50 p-4">
-                  <h3 className="mb-3 text-sm font-semibold text-blue-800">Thông tin thanh toán</h3>
+                  <h3 className="mb-3 text-sm font-semibold text-blue-800">{t.profile.paymentInfo}</h3>
                   <dl>
                     {user.bankId && (
                       <>
                         <InfoRow
-                          label="Ngân hàng"
+                          label={t.profile.bank}
                           value={VIET_BANKS.find((b) => b.id === user.bankId)?.name ?? user.bankId}
                         />
-                        <InfoRow label="Số tài khoản" value={user.bankAccountNumber} />
-                        <InfoRow label="Chủ tài khoản" value={user.bankAccountName} />
+                        <InfoRow label={t.profile.accountNumber} value={user.bankAccountNumber} />
+                        <InfoRow label={t.profile.accountHolder} value={user.bankAccountName} />
                       </>
                     )}
                     {user.momoPhone && (
-                      <InfoRow label="Số MoMo" value={user.momoPhone} />
+                      <InfoRow label={t.profile.momoNumber} value={user.momoPhone} />
                     )}
                   </dl>
                 </div>
               )}
 
               {saveSuccess && (
-                <p className="mt-4 text-sm text-green-600">✓ Cập nhật hồ sơ thành công.</p>
+                <p className="mt-4 text-sm text-green-600">✓ {t.profile.updateSuccess}</p>
               )}
 
               <button
                 onClick={startEdit}
                 className="mt-5 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700"
               >
-                Chỉnh sửa hồ sơ
+                {t.profile.editProfile}
               </button>
             </>
           )}
@@ -345,12 +347,12 @@ export default function ProfilePage() {
         {/* Edit form */}
         {editing && (
           <div className="rounded-2xl bg-white p-8 shadow">
-            <h2 className="mb-6 text-xl font-bold text-gray-800">Chỉnh sửa hồ sơ</h2>
+            <h2 className="mb-6 text-xl font-bold text-gray-800">{t.profile.editProfile}</h2>
 
             <form onSubmit={handleSave} className="space-y-4">
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Họ và tên <span className="text-red-500">*</span>
+                  {t.auth.fullName} <span className="text-red-500">*</span>
                 </label>
                 <input
                   className="w-full rounded-lg border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -362,7 +364,7 @@ export default function ProfilePage() {
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Số điện thoại
+                  {t.profile.phone}
                 </label>
                 <input
                   className="w-full rounded-lg border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -373,8 +375,8 @@ export default function ProfilePage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Ngày sinh
+<label className="mb-1 block text-sm font-medium text-gray-700">
+                  {t.profile.birthDate}
                 </label>
                 <input
                   type="date"
@@ -386,7 +388,7 @@ export default function ProfilePage() {
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Quê quán
+                  {t.profile.hometown}
                 </label>
                 <input
                   className="w-full rounded-lg border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -398,7 +400,7 @@ export default function ProfilePage() {
 
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Số CCCD
+                  {t.profile.idCard}
                 </label>
                 <input
                   className="w-full rounded-lg border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -411,13 +413,13 @@ export default function ProfilePage() {
               {/* Payment info fields */}
               <div className="pt-2">
                 <h3 className="mb-4 text-sm font-semibold text-gray-700 border-t pt-4">
-                  Thông tin thanh toán (dành cho người bán)
+                  {t.profile.paymentInfo} ({t.profile.seller})
                 </h3>
 
                 <div className="space-y-4">
                   <div>
                     <label className="mb-1 block text-sm font-medium text-gray-700">
-                      Ngân hàng
+                      {t.profile.bank}
                     </label>
                     <select
                       className="w-full rounded-lg border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -433,7 +435,7 @@ export default function ProfilePage() {
 
                   <div>
                     <label className="mb-1 block text-sm font-medium text-gray-700">
-                      Số tài khoản
+                      {t.profile.accountNumber}
                     </label>
                     <input
                       className="w-full rounded-lg border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -445,7 +447,7 @@ export default function ProfilePage() {
 
                   <div>
                     <label className="mb-1 block text-sm font-medium text-gray-700">
-                      Tên chủ tài khoản
+                      {t.profile.accountHolder}
                     </label>
                     <input
                       className="w-full rounded-lg border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -457,7 +459,7 @@ export default function ProfilePage() {
 
                   <div>
                     <label className="mb-1 block text-sm font-medium text-gray-700">
-                      Số điện thoại MoMo
+                      {t.profile.momoNumber}
                     </label>
                     <input
                       className="w-full rounded-lg border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -479,14 +481,14 @@ export default function ProfilePage() {
                   onClick={cancelEdit}
                   className="flex-1 rounded-lg border px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
                 >
-                  Hủy
+                  {t.common.cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={saveLoading}
                   className="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
                 >
-                  {saveLoading ? "Đang lưu…" : "Lưu thay đổi"}
+                  {saveLoading ? t.common.loading : t.profile.updateProfile}
                 </button>
               </div>
             </form>
