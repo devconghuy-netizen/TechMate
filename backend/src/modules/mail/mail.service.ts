@@ -16,12 +16,11 @@ export class MailService implements OnModuleInit {
         host: smtpHost,
         port: Number(process.env.SMTP_PORT) || 587,
         secure: false,
-        family: 4, // force IPv4 — Render free tier không hỗ trợ IPv6
         auth: {
           user: process.env.SMTP_USER,
           pass: process.env.SMTP_PASS,
         },
-      } as any);
+      });
       this.logger.log(`✅ Mail: dùng SMTP (${smtpHost})`);
     } else {
       this.smtpTransporter = null;
