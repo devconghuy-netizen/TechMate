@@ -2,11 +2,219 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getMyProducts, deleteProduct } from "../../../lib/products";
-import type { Product, ProductListResponse } from "../../../types/product";
+import { getMyProducts, deleteProduct, updateProduct, calcDiscountedPrice, uploadProductImage, deleteProductImage, setPrimaryImage } from "../../../lib/products";
+import type { Product, ProductImage, ProductListResponse } from "../../../types/product";
 import { requireAuth } from "../../../lib/requireAuth";
 import { SkeletonProductGrid } from "../../../components/Skeleton";
 import { EmptyState } from "../../../components/EmptyState";
+
+function DiscountEditPanel({
+  product,
+  onSave,
+  onClose,
+}: {
+  product: Product;
+  onSave: (p: Product) => void;
+  onClose: () => void;
+}) {
+  const [percent, setPercent] = useState(String(product.discountPercent ?? ""));
+  const [condition, setCondition] = useState(product.discountCondition ?? "");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSave() {
+    setError("");
+    setLoading(true);
+    try {
+      const updated = await updateProduct(product.id, {
+        discountPercent: percent ? Number(percent) : null,
+        discountCondition: condition.trim() || null,
+      });
+      onSave(updated);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lưu thất bại");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const previewPrice =
+    percent && Number(percent) > 0
+      ? Math.round(Number(product.price) * (1 - Number(percent) / 100))
+      : null;
+
+  return (
+    <div className="border-t bg-orange-50 px-4 py-3 space-y-2">
+      <p className="text-xs font-semibold text-orange-700">Chỉnh sửa khuyến mãi</p>
+      <div className="flex gap-2">
+        <div className="w-24">
+          <input
+            type="number"
+            min="0"
+            max="100"
+            placeholder="% giảm"
+            className="w-full rounded-lg border px-3 py-2 text-sm"
+            value={percent}
+            onChange={(e) => setPercent(e.target.value)}
+          />
+        </div>
+        <input
+          placeholder="Điều kiện (tùy chọn)"
+          className="flex-1 rounded-lg border px-3 py-2 text-sm"
+          value={condition}
+          onChange={(e) => setCondition(e.target.value)}
+        />
+      </div>
+      {previewPrice !== null && (
+        <p className="text-xs text-orange-600">
+          Giá sau giảm: <span className="font-semibold">{previewPrice.toLocaleString("vi-VN")} {product.currency}</span>
+        </p>
+      )}
+      {error && <p className="text-xs text-red-600">{error}</p>}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-lg border px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-100"
+        >
+          Hủy
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={loading}
+          className="rounded-lg bg-orange-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-60"
+        >
+          {loading ? "Đang lưu..." : "Lưu"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ImageEditPanel({
+  product,
+  onUpdate,
+  onClose,
+}: {
+  product: Product;
+  onUpdate: (images: ProductImage[]) => void;
+  onClose: () => void;
+}) {
+  const [images, setImages] = useState<ProductImage[]>(
+    [...(product.images ?? [])].sort((a, b) => a.sortOrder - b.sortOrder),
+  );
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleUpload(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setError("");
+    setUploading(true);
+    try {
+      const uploaded: ProductImage[] = [];
+      for (const file of Array.from(files)) {
+        const img = await uploadProductImage(product.id, file);
+        uploaded.push(img);
+      }
+      const next = [...images, ...uploaded];
+      setImages(next);
+      onUpdate(next);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Upload thất bại");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleDelete(imageId: string) {
+    setError("");
+    try {
+      await deleteProductImage(product.id, imageId);
+      const next = images.filter((i) => i.id !== imageId);
+      setImages(next);
+      onUpdate(next);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Xóa thất bại");
+    }
+  }
+
+  async function handleSetPrimary(imageId: string) {
+    setError("");
+    try {
+      await setPrimaryImage(product.id, imageId);
+      const next = images.map((i) => ({ ...i, isPrimary: i.id === imageId }));
+      setImages(next);
+      onUpdate(next);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Thất bại");
+    }
+  }
+
+  return (
+    <div className="border-t bg-blue-50 px-4 py-3 space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-semibold text-blue-700">Quản lý ảnh sản phẩm</p>
+        <button type="button" onClick={onClose} className="text-xs text-gray-400 hover:text-gray-600">Đóng</button>
+      </div>
+
+      {images.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {images.map((img) => (
+            <div key={img.id} className="relative">
+              <img
+                src={img.imageUrl}
+                alt="product"
+                className={`h-16 w-16 rounded-lg object-cover border-2 ${img.isPrimary ? "border-blue-500" : "border-transparent"}`}
+              />
+              {img.isPrimary && (
+                <span className="absolute left-0 top-0 rounded-br rounded-tl bg-blue-500 px-1 text-[10px] font-bold text-white">
+                  Chính
+                </span>
+              )}
+              <div className="absolute bottom-0 left-0 right-0 flex justify-between rounded-b-lg bg-black/50 px-1 py-0.5">
+                {!img.isPrimary && (
+                  <button
+                    type="button"
+                    onClick={() => handleSetPrimary(img.id)}
+                    className="text-[10px] text-yellow-300 hover:text-yellow-100"
+                    title="Đặt làm ảnh chính"
+                  >
+                    ★
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleDelete(img.id)}
+                  className="ml-auto text-[10px] text-red-300 hover:text-red-100"
+                  title="Xóa ảnh"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-xs text-gray-400">Chưa có ảnh nào.</p>
+      )}
+
+      <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-blue-300 px-3 py-2 text-xs font-medium text-blue-600 hover:bg-blue-100 transition">
+        {uploading ? "Đang tải lên..." : "＋ Thêm ảnh"}
+        <input
+          type="file"
+          multiple
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          disabled={uploading}
+          onChange={(e) => handleUpload(e.target.files)}
+        />
+      </label>
+
+      {error && <p className="text-xs text-red-600">{error}</p>}
+    </div>
+  );
+}
 
 function getStatusClass(status?: string) {
   if (status === "active") return "bg-green-100 text-green-700";
@@ -23,6 +231,8 @@ export default function MyProductsPage() {
 
   const [page, setPage] = useState(1);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [discountOpenId, setDiscountOpenId] = useState<string | null>(null);
+  const [imageOpenId, setImageOpenId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -126,7 +336,7 @@ export default function MyProductsPage() {
             {/* GRID */}
             <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
               {products.map((p) => (
-                <div key={p.id} className="rounded-xl bg-white shadow transition hover:-translate-y-1 hover:shadow-lg">
+                <div key={p.id} className="rounded-xl bg-white shadow transition hover:-translate-y-1 hover:shadow-lg overflow-hidden">
                   <Link href={`/products/${p.id}`} className="block p-4">
                     {p.images?.[0]?.imageUrl ? (
                       <img
@@ -142,21 +352,34 @@ export default function MyProductsPage() {
 
                     <div className="mt-4 flex items-start justify-between gap-3">
                       <h2 className="text-lg font-semibold">{p.title}</h2>
-
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusClass(
-                          p.status,
-                        )}`}
-                      >
+                      <span className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusClass(p.status)}`}>
                         {p.status}
                       </span>
                     </div>
 
                     <p className="mt-1 text-gray-500">{p.brand}</p>
 
-                    <p className="mt-2 font-bold text-blue-600">
-                      {Number(p.price).toLocaleString("vi-VN")} {p.currency}
-                    </p>
+                    {/* Price with discount */}
+                    {(() => {
+                      const discounted = calcDiscountedPrice(Number(p.price), p.discountPercent);
+                      return discounted ? (
+                        <div className="mt-2">
+                          <p className="font-bold text-blue-600">
+                            {discounted.toLocaleString("vi-VN")} {p.currency}
+                          </p>
+                          <p className="text-sm text-gray-400 line-through">
+                            {Number(p.price).toLocaleString("vi-VN")} {p.currency}
+                          </p>
+                          <span className="inline-block rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-600">
+                            -{p.discountPercent}%
+                          </span>
+                        </div>
+                      ) : (
+                        <p className="mt-2 font-bold text-blue-600">
+                          {Number(p.price).toLocaleString("vi-VN")} {p.currency}
+                        </p>
+                      );
+                    })()}
 
                     <p className="text-sm text-gray-400">{p.condition}</p>
                   </Link>
@@ -164,18 +387,71 @@ export default function MyProductsPage() {
                   <div className="flex gap-2 border-t px-4 py-3">
                     <Link
                       href={`/products/${p.id}/edit`}
-                      className="flex-1 rounded-lg bg-gray-100 px-4 py-2 text-center text-sm font-semibold text-gray-700 hover:bg-gray-200"
+                      className="flex-1 rounded-lg bg-gray-100 px-3 py-2 text-center text-sm font-semibold text-gray-700 hover:bg-gray-200"
                     >
-                      Edit
+                      Sửa
                     </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setImageOpenId(imageOpenId === p.id ? null : p.id);
+                        setDiscountOpenId(null);
+                      }}
+                      className={`rounded-lg px-3 py-2 text-sm font-semibold ${
+                        imageOpenId === p.id
+                          ? "bg-blue-200 text-blue-800"
+                          : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                      }`}
+                      title="Quản lý ảnh"
+                    >
+                      📷
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDiscountOpenId(discountOpenId === p.id ? null : p.id);
+                        setImageOpenId(null);
+                      }}
+                      className={`rounded-lg px-3 py-2 text-sm font-semibold ${
+                        p.discountPercent
+                          ? "bg-orange-100 text-orange-700 hover:bg-orange-200"
+                          : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                      }`}
+                      title="Chỉnh sửa khuyến mãi"
+                    >
+                      %
+                    </button>
                     <button
                       onClick={() => handleDelete(p)}
                       disabled={deletingId === p.id}
-                      className="flex-1 rounded-lg bg-red-100 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-200 disabled:opacity-50"
+                      className="flex-1 rounded-lg bg-red-100 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-200 disabled:opacity-50"
                     >
-                      {deletingId === p.id ? "Deleting..." : "Delete"}
+                      {deletingId === p.id ? "..." : "Xóa"}
                     </button>
                   </div>
+
+                  {imageOpenId === p.id && (
+                    <ImageEditPanel
+                      product={p}
+                      onUpdate={(imgs) =>
+                        setProducts((prev) =>
+                          prev.map((x) => (x.id === p.id ? { ...x, images: imgs } : x)),
+                        )
+                      }
+                      onClose={() => setImageOpenId(null)}
+                    />
+                  )}
+
+                  {discountOpenId === p.id && (
+                    <DiscountEditPanel
+                      product={p}
+                      onSave={(updated) => {
+                        setProducts((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+                        setDiscountOpenId(null);
+                      }}
+                      onClose={() => setDiscountOpenId(null)}
+                    />
+                  )}
                 </div>
               ))}
             </div>

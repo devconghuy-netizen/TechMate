@@ -18,6 +18,7 @@ export type AdminReport = {
   description?: string;
   status: ReportStatus;
   createdAt: string;
+  notifiedAt?: string | null;
   product?: { id: string; title: string };
   reporter?: { id: string; fullName: string };
 };
@@ -44,4 +45,11 @@ export function reviewReport(id: string) {
 
 export function dismissReport(id: string) {
   return apiFetch(`/reports/admin/${id}/dismiss`, { method: "PATCH" });
+}
+
+export function sendReportNotification(id: string, message: string) {
+  return apiFetch(`/reports/admin/${id}/notify`, {
+    method: "POST",
+    body: JSON.stringify({ message }),
+  });
 }

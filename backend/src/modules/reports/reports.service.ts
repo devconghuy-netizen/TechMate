@@ -13,6 +13,8 @@ import { ProductsService } from '../products/products.service';
 import { ProductStatus } from '../products/entities/product.entity';
 import { Product } from '../products/entities/product.entity';
 import { getPagination, buildPaginationMeta } from '../../common/utils/pagination.util';
+import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationType } from '../notifications/entities/notification.entity';
 
 @Injectable()
 export class ReportsService {
@@ -23,6 +25,7 @@ export class ReportsService {
         private readonly productRepository: Repository<Product>,
 
         private readonly productsService: ProductsService,
+        private readonly notificationsService: NotificationsService,
     ) { }
 
     async reportProduct(reporterId: string, productId: string, dto: CreateReportDto) {
@@ -131,5 +134,37 @@ export class ReportsService {
         report.reviewNote = note;
 
         return this.reportRepository.save(report);
+    }
+
+    async notifyReporter(reportId: string, message: string) {
+        const report = await this.reportRepository.findOne({
+            where: { id: reportId },
+            relations: ['product'],
+        });
+
+        if (!report) {
+            throw new NotFoundException('Report not found');
+        }
+
+        if (!message?.trim()) {
+            throw new BadRequestException('Message cannot be empty');
+        }
+
+        await this.notificationsService.create({
+            userId: report.reporterId,
+            type: NotificationType.SYSTEM,
+            title: 'Phản hồi báo cáo sản phẩm',
+            message: message.trim(),
+            data: {
+                reportId: report.id,
+                productId: report.productId,
+                productTitle: report.product?.title ?? null,
+            },
+        });
+
+        report.notifiedAt = new Date();
+        await this.reportRepository.save(report);
+
+        return { success: true, notifiedAt: report.notifiedAt };
     }
 }

@@ -72,4 +72,14 @@ export class ReportsController {
     ) {
         return this.reportsService.dismiss(id, req.user.id, note);
     }
+
+    @ApiOperation({ summary: 'Admin send notification to reporter' })
+    @UseGuards(AdminGuard)
+    @Post('admin/:id/notify')
+    notifyReporter(
+        @Param('id') id: string,
+        @Body('message') message: string,
+    ) {
+        return this.reportsService.notifyReporter(id, message);
+    }
 }

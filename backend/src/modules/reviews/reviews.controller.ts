@@ -22,6 +22,22 @@ export class ReviewsController {
     return this.reviewsService.create(req.user.id, productId, dto);
   }
 
+  @ApiOperation({ summary: 'Get reviews for a specific product' })
+  @Get('products/:productId')
+  findProductReviews(
+    @Param('productId') productId: string,
+    @Query('page') page = '1',
+    @Query('limit') limit = '10',
+  ) {
+    return this.reviewsService.findProductReviews(productId, Number(page), Number(limit));
+  }
+
+  @ApiOperation({ summary: 'Get rating stats for a specific product' })
+  @Get('products/:productId/stats')
+  getProductRatingStats(@Param('productId') productId: string) {
+    return this.reviewsService.getProductRatingStats(productId);
+  }
+
   @ApiOperation({ summary: 'Get seller reviews' })
   @Get('seller/:sellerId')
   findSellerReviews(

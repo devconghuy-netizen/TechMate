@@ -62,7 +62,12 @@ export default function Navbar() {
     }
 
     window.addEventListener("notificationsUpdated", refreshUnread);
-    return () => window.removeEventListener("notificationsUpdated", refreshUnread);
+    // Khi access token được refresh thành công, load lại thông tin user
+    window.addEventListener("tokenRefreshed", loadUserAndNotifications);
+    return () => {
+      window.removeEventListener("notificationsUpdated", refreshUnread);
+      window.removeEventListener("tokenRefreshed", loadUserAndNotifications);
+    };
   }, []);
 
   useEffect(() => {
@@ -106,9 +111,9 @@ export default function Navbar() {
     router.push("/chat");
   }
 
-  const linkClass = (path: string) =>
+  const linkClass = (path: string, exact = false) =>
     `px-3 py-2 rounded-lg text-sm font-medium ${
-      pathname.startsWith(path)
+      (exact ? pathname === path : pathname.startsWith(path))
         ? "bg-blue-600 text-white"
         : "text-gray-700 hover:bg-gray-100"
     }`;
@@ -127,7 +132,7 @@ export default function Navbar() {
 
         {user && (
           <nav className="flex items-center gap-2">
-            <Link href="/products" className={linkClass("/products")}>
+            <Link href="/products" className={linkClass("/products", true)}>
               Products
             </Link>
 

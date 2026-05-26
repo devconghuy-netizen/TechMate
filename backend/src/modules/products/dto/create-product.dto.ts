@@ -6,6 +6,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
   Min,
   ValidateNested,
@@ -66,6 +67,19 @@ export class CreateProductDto {
   @IsString()
   @IsNotEmpty()
   categoryId!: string;
+
+  @ApiPropertyOptional({ example: 10 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  discountPercent?: number;
+
+  @ApiPropertyOptional({ example: 'Giảm giá dịp cuối năm' })
+  @IsOptional()
+  @IsString()
+  discountCondition?: string;
 
   @ApiPropertyOptional({
     example: {

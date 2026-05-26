@@ -1,11 +1,16 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import * as Joi from 'joi';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { User } from './modules/users/entities/user.entity';
 import { RefreshToken } from './modules/auth/entities/refresh-token.entity';
+import { EmailVerification } from './modules/auth/entities/email-verification.entity';
+import { OtpResendLog } from './modules/auth/entities/otp-resend-log.entity';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { Category } from './modules/categories/entities/category.entity';
 import { ProductsModule } from './modules/products/products.module';
@@ -39,6 +44,30 @@ import { ThrottlerModule } from '@nestjs/throttler';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      validationSchema: Joi.object({
+        NODE_ENV: Joi.string().valid('development', 'production', 'test').default('development'),
+        PORT: Joi.number().default(3000),
+        DB_HOST: Joi.string().required(),
+        DB_PORT: Joi.number().default(5432),
+        DB_USERNAME: Joi.string().required(),
+        DB_PASSWORD: Joi.string().required(),
+        DB_NAME: Joi.string().required(),
+        JWT_ACCESS_SECRET: Joi.string().required(),
+        JWT_REFRESH_SECRET: Joi.string().required(),
+        JWT_ACCESS_EXPIRES_IN: Joi.string().default('15m'),
+        JWT_REFRESH_EXPIRES_IN: Joi.string().default('7d'),
+        CLOUDINARY_CLOUD_NAME: Joi.string().required(),
+        CLOUDINARY_API_KEY: Joi.string().required(),
+        CLOUDINARY_API_SECRET: Joi.string().required(),
+        RESEND_API_KEY: Joi.string().required(),
+        RESEND_FROM: Joi.string().required(),
+        OTP_EXPIRES_MINUTES: Joi.number().default(10),
+        OTP_MAX_ATTEMPTS: Joi.number().default(5),
+        OTP_RESEND_COOLDOWN_SECONDS: Joi.number().default(60),
+        OTP_MAX_RESEND_PER_DAY: Joi.number().default(5),
+        FRONTEND_URL: Joi.string().uri().optional().allow(''),
+      }),
+      validationOptions: { allowUnknown: true, abortEarly: false },
     }),
     ThrottlerModule.forRoot([
       {
@@ -53,8 +82,8 @@ import { ThrottlerModule } from '@nestjs/throttler';
       username: process.env.DB_USERNAME || 'postgres',
       password: process.env.DB_PASSWORD || '14082003',
       database: process.env.DB_NAME || 'techmate',
-      entities: [User, RefreshToken, Category, Product, TechSpecs, ProductImage, WishlistItem, Conversation, ConversationParticipant, Message, Notification, Report, Review, Order],
-      synchronize: true,
+      entities: [User, RefreshToken, EmailVerification, OtpResendLog, Category, Product, TechSpecs, ProductImage, WishlistItem, Conversation, ConversationParticipant, Message, Notification, Report, Review, Order],
+      synchronize: process.env.NODE_ENV !== 'production',
     }),
     UsersModule,
     AuthModule,
@@ -73,6 +102,9 @@ import { ThrottlerModule } from '@nestjs/throttler';
     OrdersModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
 })
 export class AppModule { }

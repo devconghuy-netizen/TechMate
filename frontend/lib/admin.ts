@@ -2,12 +2,29 @@ import { apiFetch } from "./api";
 import type { ProductListResponse } from "../types/product";
 
 export type DashboardStats = {
-  totalUsers?: number;
-  totalProducts?: number;
-  totalOrders?: number;
-  totalRevenue?: number;
-  pendingProducts?: number;
-  ordersByStatus?: Partial<Record<string, number>>;
+  // Users
+  totalUsers: number;
+  verifiedUsers: number;
+  // Products
+  totalProducts: number;
+  activeProducts: number;
+  pendingProducts: number;
+  hiddenProducts: number;
+  soldProducts: number;
+  rejectedProducts: number;
+  // Orders
+  totalOrders: number;
+  completedOrders: number;
+  cancelledOrders: number;
+  totalRevenue: number;
+  ordersByStatus: Record<string, number>;
+  // Reports
+  totalReports: number;
+  pendingReports: number;
+  // Misc
+  totalCategories: number;
+  totalConversations: number;
+  totalMessages: number;
 };
 
 export function getAdminProducts(query = "?page=1&limit=10") {

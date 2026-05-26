@@ -6,10 +6,11 @@ import { ProductsService } from './products.service';
 import { ProductsController } from './products.controller';
 import { CategoriesModule } from '../categories/categories.module';
 import { TechSpecs } from '../tech-specs/entities/tech-specs.entity';
+import { Order } from '../orders/entities/order.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Product, TechSpecs]), // 👈 THÊM TechSpecs vào đây
+    TypeOrmModule.forFeature([Product, TechSpecs, Order]),
     CategoriesModule,
   ],
   providers: [ProductsService],

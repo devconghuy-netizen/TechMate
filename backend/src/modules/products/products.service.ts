@@ -16,6 +16,7 @@ import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductQueryDto, ProductSort } from './dto/product-query.dto';
 import { CategoriesService } from '../categories/categories.service';
 import { TechSpecs } from '../tech-specs/entities/tech-specs.entity';
+import { Order } from '../orders/entities/order.entity';
 
 @Injectable()
 export class ProductsService {
@@ -25,6 +26,9 @@ export class ProductsService {
 
     @InjectRepository(TechSpecs)
     private readonly techSpecsRepository: Repository<TechSpecs>,
+
+    @InjectRepository(Order)
+    private readonly orderRepository: Repository<Order>,
 
     private readonly categoriesService: CategoriesService,
   ) { }
@@ -64,7 +68,7 @@ export class ProductsService {
     const qb = this.productRepository
       .createQueryBuilder('product')
       .leftJoin('product.seller', 'seller')
-      .addSelect(['seller.id', 'seller.fullName', 'seller.avatarUrl'])
+      .addSelect(['seller.id', 'seller.fullName', 'seller.avatarUrl', 'seller.bankId', 'seller.bankAccountNumber', 'seller.bankAccountName', 'seller.momoPhone'])
       .leftJoinAndSelect('product.category', 'category')
       .leftJoinAndSelect('product.techSpecs', 'techSpecs')
       .leftJoinAndSelect('product.images', 'images');
@@ -90,6 +94,12 @@ export class ProductsService {
     if (query.brand) {
       qb.andWhere('product.brand ILIKE :brand', {
         brand: `%${query.brand}%`,
+      });
+    }
+
+    if (query.location) {
+      qb.andWhere('product.location ILIKE :location', {
+        location: `%${query.location}%`,
       });
     }
 
@@ -182,17 +192,24 @@ export class ProductsService {
     };
   }
 
-  async findOne(id: string): Promise<Product> {
-    const product = await this.productRepository.findOne({
-      where: { id },
-      relations: ['category', 'techSpecs', 'images'],
-    });
+  async findOne(id: string): Promise<Product & { orderCount: number }> {
+    const product = await this.productRepository
+      .createQueryBuilder('product')
+      .leftJoin('product.seller', 'seller')
+      .addSelect(['seller.id', 'seller.fullName', 'seller.avatarUrl', 'seller.bankId', 'seller.bankAccountNumber', 'seller.bankAccountName', 'seller.momoPhone'])
+      .leftJoinAndSelect('product.category', 'category')
+      .leftJoinAndSelect('product.techSpecs', 'techSpecs')
+      .leftJoinAndSelect('product.images', 'images')
+      .where('product.id = :id', { id })
+      .getOne();
 
     if (!product) {
       throw new NotFoundException('Product not found');
     }
 
-    return product;
+    const orderCount = await this.orderRepository.count({ where: { productId: id } });
+
+    return { ...product, orderCount };
   }
 
   async update(

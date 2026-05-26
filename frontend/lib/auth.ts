@@ -1,5 +1,12 @@
 import { apiFetch } from "./api";
-import type { AuthResponse, LoginPayload, RegisterPayload } from "../types/auth";
+import type {
+  AuthResponse,
+  LoginPayload,
+  RegisterPayload,
+  RegisterResponse,
+  ResendOtpPayload,
+  VerifyOtpPayload,
+} from "../types/auth";
 
 export function login(payload: LoginPayload) {
   return apiFetch<AuthResponse>("/auth/login", {
@@ -8,8 +15,23 @@ export function login(payload: LoginPayload) {
   });
 }
 
+// register bây giờ trả về { message, email } thay vì token
 export function register(payload: RegisterPayload) {
-  return apiFetch<AuthResponse>("/auth/register", {
+  return apiFetch<RegisterResponse>("/auth/register", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function verifyOtp(payload: VerifyOtpPayload) {
+  return apiFetch<AuthResponse>("/auth/verify-otp", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function resendOtp(payload: ResendOtpPayload) {
+  return apiFetch<{ message: string; email: string }>("/auth/resend-otp", {
     method: "POST",
     body: JSON.stringify(payload),
   });

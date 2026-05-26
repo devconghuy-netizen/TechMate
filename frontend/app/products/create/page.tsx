@@ -18,6 +18,8 @@ type CreateProductPayload = {
   modelName?: string;
   location?: string;
   categoryId: string;
+  discountPercent?: number;
+  discountCondition?: string;
   techSpecs?: {
     categoryType: string;
     cpu?: string;
@@ -35,7 +37,7 @@ export default function CreateProductPage() {
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesError, setCategoriesError] = useState("");
 
@@ -49,6 +51,8 @@ export default function CreateProductPage() {
     modelName: "",
     location: "",
     categoryId: "",
+    discountPercent: "",
+    discountCondition: "",
     cpu: "",
     ram: "",
     storage: "",
@@ -87,6 +91,8 @@ export default function CreateProductPage() {
         modelName: form.modelName,
         location: form.location,
         categoryId: form.categoryId,
+        discountPercent: form.discountPercent ? Number(form.discountPercent) : undefined,
+        discountCondition: form.discountCondition.trim() || undefined,
         techSpecs: {
           categoryType: selectedCategory?.type ?? "laptop",
           cpu: form.cpu,
@@ -104,8 +110,8 @@ export default function CreateProductPage() {
         body: JSON.stringify(payload),
       });
 
-      if (imageFile) {
-        await uploadProductImage(createdProduct.id, imageFile);
+      for (const file of imageFiles) {
+        await uploadProductImage(createdProduct.id, file);
       }
 
       router.push("/products/my");
@@ -130,14 +136,49 @@ export default function CreateProductPage() {
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label className="mb-2 block font-semibold">Product Image</label>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-              className="w-full rounded-lg border px-4 py-3"
-            />
-            <p className="mt-1 text-sm text-gray-400">JPEG, PNG, WEBP. Max 5MB.</p>
+            <label className="mb-2 block font-semibold">Ảnh sản phẩm</label>
+            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-8 hover:border-blue-400 hover:bg-blue-50 transition">
+              <span className="text-3xl">📷</span>
+              <span className="mt-2 text-sm font-medium text-gray-600">Nhấn để chọn ảnh</span>
+              <span className="text-xs text-gray-400">JPEG, PNG, WEBP · Có thể chọn nhiều ảnh cùng lúc</span>
+              <input
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  const newFiles = Array.from(e.target.files ?? []);
+                  setImageFiles((prev) => [...prev, ...newFiles]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+
+            {imageFiles.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-3">
+                {imageFiles.map((file, idx) => (
+                  <div key={idx} className="relative">
+                    <img
+                      src={URL.createObjectURL(file)}
+                      alt={file.name}
+                      className="h-24 w-24 rounded-lg object-cover border"
+                    />
+                    {idx === 0 && (
+                      <span className="absolute left-0 top-0 rounded-br-lg rounded-tl-lg bg-blue-500 px-1.5 py-0.5 text-xs font-bold text-white">
+                        Chính
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setImageFiles((prev) => prev.filter((_, i) => i !== idx))}
+                      className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-white text-xs hover:bg-red-600"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <input
@@ -183,6 +224,46 @@ export default function CreateProductPage() {
             <option value="like_new">Like new</option>
             <option value="used">Used</option>
           </select>
+
+          {/* Discount section */}
+          <div className="rounded-xl border border-orange-200 bg-orange-50 p-4 space-y-3">
+            <h2 className="font-semibold text-orange-700">Khuyến mãi (tùy chọn)</h2>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  Giảm giá (%)
+                </label>
+                <input
+                  className="w-full rounded-lg border px-4 py-2.5 text-sm"
+                  type="number"
+                  min="0"
+                  max="100"
+                  placeholder="vd. 10"
+                  value={form.discountPercent}
+                  onChange={(e) => updateField("discountPercent", e.target.value)}
+                />
+                {form.price && form.discountPercent && Number(form.discountPercent) > 0 && (
+                  <p className="mt-1 text-xs text-orange-600">
+                    Giá sau giảm:{" "}
+                    <span className="font-semibold">
+                      {Math.round(Number(form.price) * (1 - Number(form.discountPercent) / 100)).toLocaleString("vi-VN")} {form.currency}
+                    </span>
+                  </p>
+                )}
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  Điều kiện giảm giá
+                </label>
+                <input
+                  className="w-full rounded-lg border px-4 py-2.5 text-sm"
+                  placeholder="vd. Thanh toán MoMo, mua kèm phụ kiện..."
+                  value={form.discountCondition}
+                  onChange={(e) => updateField("discountCondition", e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <input

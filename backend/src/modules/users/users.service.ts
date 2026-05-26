@@ -2,12 +2,15 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
+import { CloudinaryService } from '../cloudinary/cloudinary.service';
 
 @Injectable()
 export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+
+    private readonly cloudinaryService: CloudinaryService,
   ) {}
 
   async findByEmail(email: string): Promise<User | null> {
@@ -34,10 +37,20 @@ export class UsersService {
   }
 
   async updateProfile(id: string, data: Partial<User>): Promise<User> {
-  const user = await this.findById(id);
+    const user = await this.findById(id);
+    Object.assign(user, data);
+    return this.userRepository.save(user);
+  }
 
-  Object.assign(user, data);
+  async uploadAvatar(userId: string, file: Express.Multer.File): Promise<User> {
+    const result = await this.cloudinaryService.uploadImage(file, 'techmate/avatars');
+    return this.updateProfile(userId, { avatarUrl: result.secure_url });
+  }
 
-  return this.userRepository.save(user);
-}
+  async markEmailVerified(userId: string): Promise<User> {
+    const user = await this.findById(userId);
+    user.isVerified = true;
+    user.verifiedAt = new Date();
+    return this.userRepository.save(user);
+  }
 }

@@ -2,14 +2,15 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { register, saveAuth } from "../../lib/auth";
+import { register } from "../../lib/auth";
 
 export default function RegisterPage() {
   const router = useRouter();
 
-  const [fullName, setFullName] = useState("Nguyen Van A");
-  const [email, setEmail] = useState("test1@gmail.com");
-  const [password, setPassword] = useState("123456");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -19,11 +20,11 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      const data = await register({ fullName, email, password });
-      saveAuth(data);
-      router.push("/products");
+      await register({ fullName, email, password });
+      // Redirect sang trang nhập OTP, truyền email qua query param
+      router.push(`/verify-email?email=${encodeURIComponent(email)}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Register failed");
+      setError(err instanceof Error ? err.message : "Đăng ký thất bại");
     } finally {
       setLoading(false);
     }
@@ -35,9 +36,9 @@ export default function RegisterPage() {
         onSubmit={handleSubmit}
         className="w-full max-w-md rounded-2xl bg-white p-8 shadow"
       >
-        <h1 className="text-2xl font-bold text-gray-900">Register</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Đăng ký</h1>
         <p className="mt-2 text-sm text-gray-500">
-          Create your TechMate account
+          Tạo tài khoản TechMate của bạn
         </p>
 
         {error && (
@@ -47,11 +48,14 @@ export default function RegisterPage() {
         )}
 
         <div className="mt-6">
-          <label className="text-sm font-medium text-gray-700">Full name</label>
+          <label className="text-sm font-medium text-gray-700">Họ tên</label>
           <input
             className="mt-2 w-full rounded-lg border px-4 py-3 outline-none focus:border-blue-500"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
+            name="name"
+            autoComplete="name"
+            placeholder="Nguyễn Văn A"
             required
           />
         </div>
@@ -63,33 +67,50 @@ export default function RegisterPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             type="email"
+            name="email"
+            autoComplete="email"
+            placeholder="example@gmail.com"
             required
           />
         </div>
 
         <div className="mt-4">
-          <label className="text-sm font-medium text-gray-700">Password</label>
-          <input
-            className="mt-2 w-full rounded-lg border px-4 py-3 outline-none focus:border-blue-500"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            type="password"
-            required
-            minLength={6}
-          />
+          <label className="text-sm font-medium text-gray-700">Mật khẩu</label>
+          <div className="relative mt-2">
+            <input
+              className="w-full rounded-lg border px-4 py-3 pr-11 outline-none focus:border-blue-500"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              type={showPassword ? "text" : "password"}
+              name="password"
+              autoComplete="new-password"
+              placeholder="Tối thiểu 6 ký tự"
+              required
+              minLength={6}
+              maxLength={32}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+            >
+              {showPassword ? "🙈" : "👁️"}
+            </button>
+          </div>
         </div>
 
         <button
           disabled={loading}
           className="mt-6 w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
-          {loading ? "Creating account..." : "Register"}
+          {loading ? "Đang xử lý..." : "Đăng ký"}
         </button>
 
         <p className="mt-4 text-center text-sm text-gray-600">
-          Already have an account?{" "}
+          Đã có tài khoản?{" "}
           <a className="font-semibold text-blue-600" href="/login">
-            Login
+            Đăng nhập
           </a>
         </p>
       </form>

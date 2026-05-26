@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Toaster } from "sonner";
 import "./globals.css";
 import Navbar from "../components/Navbar";
 import AuthGuard from "../components/AuthGuard";
@@ -15,8 +16,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TechMate",
-  description: "C2C marketplace for tech products",
+  title: {
+    default: "TechMate",
+    template: "%s | TechMate",
+  },
+  description: "Mua bán thiết bị công nghệ đã qua sử dụng uy tín tại Việt Nam.",
 };
 
 export default function RootLayout({
@@ -26,7 +30,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="vi"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
@@ -34,6 +38,7 @@ export default function RootLayout({
           <Navbar />
           {children}
         </AuthGuard>
+        <Toaster richColors position="top-right" />
       </body>
     </html>
   );

@@ -39,6 +39,8 @@ export default function EditProductPage() {
     modelName: "",
     location: "",
     categoryId: "",
+    discountPercent: "",
+    discountCondition: "",
     cpu: "",
     ram: "",
     storage: "",
@@ -73,6 +75,8 @@ export default function EditProductPage() {
           modelName: product.modelName ?? "",
           location: product.location ?? "",
           categoryId: product.category?.id ?? "",
+          discountPercent: product.discountPercent != null ? String(product.discountPercent) : "",
+          discountCondition: product.discountCondition ?? "",
           cpu: product.techSpecs?.cpu ?? "",
           ram: product.techSpecs?.ram ?? "",
           storage: product.techSpecs?.storage ?? "",
@@ -157,6 +161,8 @@ export default function EditProductPage() {
         modelName: form.modelName,
         location: form.location,
         categoryId: form.categoryId,
+        discountPercent: form.discountPercent ? Number(form.discountPercent) : null,
+        discountCondition: form.discountCondition.trim() || null,
         techSpecs: {
           categoryType: selectedCategory?.type ?? "laptop",
           cpu: form.cpu,
@@ -335,6 +341,46 @@ export default function EditProductPage() {
             <option value="like_new">Like new</option>
             <option value="used">Used</option>
           </select>
+
+          {/* Discount section */}
+          <div className="rounded-xl border border-orange-200 bg-orange-50 p-4 space-y-3">
+            <h2 className="font-semibold text-orange-700">Khuyến mãi (tùy chọn)</h2>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  Giảm giá (%)
+                </label>
+                <input
+                  className="w-full rounded-lg border px-4 py-2.5 text-sm"
+                  type="number"
+                  min="0"
+                  max="100"
+                  placeholder="vd. 10"
+                  value={form.discountPercent}
+                  onChange={(e) => updateField("discountPercent", e.target.value)}
+                />
+                {form.price && form.discountPercent && Number(form.discountPercent) > 0 && (
+                  <p className="mt-1 text-xs text-orange-600">
+                    Giá sau giảm:{" "}
+                    <span className="font-semibold">
+                      {Math.round(Number(form.price) * (1 - Number(form.discountPercent) / 100)).toLocaleString("vi-VN")} {form.currency}
+                    </span>
+                  </p>
+                )}
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  Điều kiện giảm giá
+                </label>
+                <input
+                  className="w-full rounded-lg border px-4 py-2.5 text-sm"
+                  placeholder="vd. Thanh toán MoMo, mua kèm phụ kiện..."
+                  value={form.discountCondition}
+                  onChange={(e) => updateField("discountCondition", e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <input

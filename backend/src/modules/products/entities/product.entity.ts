@@ -69,6 +69,12 @@ export class Product {
   @Column({ length: 200, nullable: true })
   location?: string;
 
+  @Column({ name: 'discount_percent', type: 'decimal', precision: 5, scale: 2, nullable: true })
+  discountPercent?: number;
+
+  @Column({ name: 'discount_condition', type: 'text', nullable: true })
+  discountCondition?: string;
+
   @Column({ name: 'seller_id' })
   sellerId!: string;
 

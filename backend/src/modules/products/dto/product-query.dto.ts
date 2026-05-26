@@ -40,6 +40,11 @@ export class ProductQueryDto {
   @IsString()
   brand?: string;
 
+  @ApiPropertyOptional({ example: 'Hà Nội' })
+  @IsOptional()
+  @IsString()
+  location?: string;
+
   @ApiPropertyOptional({ enum: ProductCondition })
   @IsOptional()
   @IsEnum(ProductCondition)

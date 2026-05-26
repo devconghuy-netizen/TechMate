@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class RegisterDto {
   @ApiProperty({
@@ -11,9 +11,11 @@ export class RegisterDto {
   @ApiProperty({
     example: '123456',
     minLength: 6,
+    maxLength: 32,
   })
   @IsString()
   @MinLength(6)
+  @MaxLength(32)
   password!: string;
 
   @ApiProperty({

@@ -5,6 +5,7 @@ import {
   dismissReport,
   getAdminReports,
   reviewReport,
+  sendReportNotification,
 } from "../../../lib/reports";
 import type { AdminReport } from "../../../lib/reports";
 import type { PaginationMeta } from "../../../types/product";
@@ -32,6 +33,12 @@ export default function AdminReportsPage() {
   const [loading, setLoading] = useState(true);
   const [actioningId, setActioningId] = useState<string | null>(null);
 
+  // Notify panel state
+  const [notifyOpenId, setNotifyOpenId] = useState<string | null>(null);
+  const [notifyMessage, setNotifyMessage] = useState("");
+  const [notifySending, setNotifySending] = useState(false);
+  const [notifyResult, setNotifyResult] = useState<{ id: string; ok: boolean; msg: string } | null>(null);
+
   async function fetchReports(currentPage = page) {
     try {
       setLoading(true);
@@ -55,6 +62,32 @@ export default function AdminReportsPage() {
       await fetchReports(page);
     } finally {
       setActioningId(null);
+    }
+  }
+
+  function openNotify(id: string) {
+    setNotifyOpenId(id);
+    setNotifyMessage("");
+    setNotifyResult(null);
+  }
+
+  async function handleSendNotify(reportId: string) {
+    if (!notifyMessage.trim()) return;
+    setNotifySending(true);
+    try {
+      await sendReportNotification(reportId, notifyMessage.trim());
+      // Cập nhật notifiedAt ngay trong state local
+      setReports((prev) =>
+        prev.map((r) =>
+          r.id === reportId ? { ...r, notifiedAt: new Date().toISOString() } : r,
+        ),
+      );
+      setNotifyResult({ id: reportId, ok: true, msg: "Đã gửi thông báo thành công." });
+      setNotifyMessage("");
+    } catch (e) {
+      setNotifyResult({ id: reportId, ok: false, msg: e instanceof Error ? e.message : "Gửi thất bại." });
+    } finally {
+      setNotifySending(false);
     }
   }
 
@@ -111,73 +144,140 @@ export default function AdminReportsPage() {
 
               <tbody>
                 {reports.map((r) => (
-                  <tr key={r.id} className="border-b last:border-b-0">
-                    <td className="p-4">
-                      <p className="font-semibold">
-                        {r.product?.title || r.productId}
-                      </p>
-                    </td>
+                  <>
+                    <tr key={r.id} className="border-b">
+                      <td className="p-4">
+                        <p className="font-semibold">
+                          {r.product?.title || r.productId}
+                        </p>
+                      </td>
 
-                    <td className="p-4 text-gray-600">
-                      {r.reporter?.fullName || r.reporterId}
-                    </td>
+                      <td className="p-4 text-gray-600">
+                        {r.reporter?.fullName || r.reporterId}
+                      </td>
 
-                    <td className="p-4">
-                      <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-700">
-                        {getReasonLabel(r.reason)}
-                      </span>
-                    </td>
-
-                    <td className="max-w-xs p-4 text-sm text-gray-600">
-                      {r.description ? (
-                        <span title={r.description}>
-                          {r.description.length > 80
-                            ? r.description.slice(0, 80) + "…"
-                            : r.description}
+                      <td className="p-4">
+                        <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-700">
+                          {getReasonLabel(r.reason)}
                         </span>
-                      ) : (
-                        <span className="italic text-gray-400">—</span>
-                      )}
-                    </td>
+                      </td>
 
-                    <td className="p-4">
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusClass(r.status)}`}
-                      >
-                        {r.status}
-                      </span>
-                    </td>
+                      <td className="max-w-xs p-4 text-sm text-gray-600">
+                        {r.description ? (
+                          <span title={r.description}>
+                            {r.description.length > 80
+                              ? r.description.slice(0, 80) + "…"
+                              : r.description}
+                          </span>
+                        ) : (
+                          <span className="italic text-gray-400">—</span>
+                        )}
+                      </td>
 
-                    <td className="p-4 text-sm text-gray-500">
-                      {new Date(r.createdAt).toLocaleDateString("vi-VN")}
-                    </td>
+                      <td className="p-4">
+                        <div className="flex flex-col gap-1.5">
+                          <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${getStatusClass(r.status)}`}>
+                            {r.status}
+                          </span>
+                          {r.notifiedAt && (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700"
+                              title={`Đã phản hồi lúc ${new Date(r.notifiedAt).toLocaleString("vi-VN")}`}
+                            >
+                              ✓ Đã phản hồi
+                            </span>
+                          )}
+                        </div>
+                      </td>
 
-                    <td className="p-4">
-                      {r.status === "pending" ? (
-                        <div className="flex gap-2">
+                      <td className="p-4 text-sm text-gray-500">
+                        {new Date(r.createdAt).toLocaleDateString("vi-VN")}
+                      </td>
+
+                      <td className="p-4">
+                        <div className="flex flex-wrap gap-2">
+                          {r.status === "pending" && (
+                            <>
+                              <button
+                                onClick={() => handleAction(r.id, "review")}
+                                disabled={actioningId === r.id}
+                                className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+                              >
+                                Đã xử lý
+                              </button>
+                              <button
+                                onClick={() => handleAction(r.id, "dismiss")}
+                                disabled={actioningId === r.id}
+                                className="rounded-lg bg-gray-400 px-3 py-1.5 text-xs font-semibold text-white hover:bg-gray-500 disabled:opacity-50"
+                              >
+                                Bỏ qua
+                              </button>
+                            </>
+                          )}
                           <button
-                            onClick={() => handleAction(r.id, "review")}
-                            disabled={actioningId === r.id}
-                            className="rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+                            onClick={() =>
+                              notifyOpenId === r.id
+                                ? setNotifyOpenId(null)
+                                : openNotify(r.id)
+                            }
+                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                              notifyOpenId === r.id
+                                ? "bg-blue-200 text-blue-800"
+                                : r.notifiedAt
+                                ? "bg-blue-100 text-blue-700 hover:bg-blue-200"
+                                : "bg-blue-600 text-white hover:bg-blue-700"
+                            }`}
                           >
-                            Mark as Reviewed
-                          </button>
-
-                          <button
-                            onClick={() => handleAction(r.id, "dismiss")}
-                            disabled={actioningId === r.id}
-                            className="rounded-lg bg-gray-500 px-3 py-2 text-sm font-semibold text-white hover:bg-gray-600 disabled:opacity-50"
-                          >
-                            Dismiss
+                            {r.notifiedAt ? "Phản hồi lại" : "Phản hồi"}
                           </button>
                         </div>
-                      ) : (
-                        <span className="text-sm italic text-gray-400">
-                          Đã xử lý
-                        </span>
-                      )}
-                    </td>
-                  </tr>
+                      </td>
+                    </tr>
+
+                    {/* Inline notify panel */}
+                    {notifyOpenId === r.id && (
+                      <tr className="bg-blue-50">
+                        <td colSpan={7} className="px-6 py-4">
+                          <p className="mb-2 text-sm font-semibold text-blue-800">
+                            Gửi thông báo tới{" "}
+                            <span className="font-bold">{r.reporter?.fullName || "người báo cáo"}</span>
+                          </p>
+                          <div className="flex gap-3">
+                            <textarea
+                              className="flex-1 rounded-lg border border-blue-200 bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                              rows={3}
+                              placeholder={`Nhập nội dung phản hồi về báo cáo sản phẩm "${r.product?.title ?? ""}"...`}
+                              value={notifyMessage}
+                              onChange={(e) => {
+                                setNotifyMessage(e.target.value);
+                                setNotifyResult(null);
+                              }}
+                            />
+                            <div className="flex flex-col gap-2">
+                              <button
+                                onClick={() => handleSendNotify(r.id)}
+                                disabled={notifySending || !notifyMessage.trim()}
+                                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                              >
+                                {notifySending ? "Đang gửi..." : "Gửi"}
+                              </button>
+                              <button
+                                onClick={() => setNotifyOpenId(null)}
+                                className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-gray-600 border hover:bg-gray-50"
+                              >
+                                Đóng
+                              </button>
+                            </div>
+                          </div>
+                          {notifyResult?.id === r.id && (
+                            <p className={`mt-2 text-sm font-medium ${notifyResult.ok ? "text-green-600" : "text-red-600"}`}>
+                              {notifyResult.msg}
+                            </p>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                  </>
                 ))}
               </tbody>
             </table>

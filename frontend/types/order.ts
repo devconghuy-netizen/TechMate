@@ -1,7 +1,7 @@
 export type OrderStatus =
   | "pending"
-  | "confirmed"
   | "paid"
+  | "confirmed"
   | "completed"
   | "cancelled";
 
@@ -13,6 +13,7 @@ export type Order = {
   status: OrderStatus;
   price: string;
   currency: string;
+  note?: string;
   createdAt: string;
   updatedAt: string;
   product?: {
@@ -24,12 +25,19 @@ export type Order = {
   buyer?: {
     id: string;
     fullName: string;
+    email?: string;
+    phone?: string | null;
     avatarUrl?: string | null;
   };
   seller?: {
     id: string;
     fullName: string;
+    phone?: string | null;
     avatarUrl?: string | null;
+    bankId?: string | null;
+    bankAccountNumber?: string | null;
+    bankAccountName?: string | null;
+    momoPhone?: string | null;
   };
 };
 

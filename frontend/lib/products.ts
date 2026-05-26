@@ -11,6 +11,8 @@ export type UpdateProductPayload = {
   modelName?: string;
   location?: string;
   categoryId?: string;
+  discountPercent?: number | null;
+  discountCondition?: string | null;
   techSpecs?: {
     categoryType?: string;
     cpu?: string;
@@ -22,6 +24,11 @@ export type UpdateProductPayload = {
     operatingSystem?: string;
   };
 };
+
+export function calcDiscountedPrice(price: number, discountPercent?: number | null): number | null {
+  if (!discountPercent || discountPercent <= 0) return null;
+  return Math.round(price * (1 - discountPercent / 100));
+}
 
 export function getProducts(query = "?page=1&limit=10") {
   return apiFetch<ProductListResponse>(`/products${query}`);

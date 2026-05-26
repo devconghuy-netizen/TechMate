@@ -13,7 +13,6 @@ import { ProductsService } from '../products/products.service';
 import { ProductStatus } from '../products/entities/product.entity';
 import { NotificationsService } from '../notifications/notifications.service';
 import { NotificationType } from '../notifications/entities/notification.entity';
-import { getPagination, buildPaginationMeta } from '../../common/utils/pagination.util';
 
 @Injectable()
 export class OrdersService {
@@ -70,22 +69,45 @@ export class OrdersService {
         return savedOrder;
     }
 
-    async findMyOrders(userId: string, page = 1, limit = 10) {
-        const pagination = getPagination(page, limit);
-
-        const [items, total] = await this.orderRepository.findAndCount({
-            where: [{ buyerId: userId }, { sellerId: userId }],
+    async findMyOrders(userId: string) {
+        const opts = {
             relations: ['buyer', 'seller', 'product', 'product.images'],
-            order: {
-                createdAt: 'DESC',
-            },
-            skip: pagination.skip,
-            take: pagination.limit,
+            order: { createdAt: 'DESC' as const },
+        };
+
+        const [buyerOrders, sellerOrders] = await Promise.all([
+            this.orderRepository.find({ where: { buyerId: userId }, ...opts }),
+            this.orderRepository.find({ where: { sellerId: userId }, ...opts }),
+        ]);
+
+        const sanitize = (order: Order) => ({
+            ...order,
+            buyer: order.buyer
+                ? {
+                      id: order.buyer.id,
+                      fullName: order.buyer.fullName,
+                      phone: order.buyer.phone,
+                      email: order.buyer.email,
+                      avatarUrl: order.buyer.avatarUrl,
+                  }
+                : null,
+            seller: order.seller
+                ? {
+                      id: order.seller.id,
+                      fullName: order.seller.fullName,
+                      phone: order.seller.phone,
+                      avatarUrl: order.seller.avatarUrl,
+                      bankId: order.seller.bankId,
+                      bankAccountNumber: order.seller.bankAccountNumber,
+                      bankAccountName: order.seller.bankAccountName,
+                      momoPhone: order.seller.momoPhone,
+                  }
+                : null,
         });
 
         return {
-            data: items,
-            meta: buildPaginationMeta(pagination.page, pagination.limit, total),
+            buyerOrders: buyerOrders.map(sanitize),
+            sellerOrders: sellerOrders.map(sanitize),
         };
     }
 

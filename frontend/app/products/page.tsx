@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { getProducts } from "../../lib/products";
+import { getProducts, calcDiscountedPrice } from "../../lib/products";
 import { getCategories } from "../../lib/categories";
 import { toggleWishlist, getWishlist } from "../../lib/wishlist";
 import type { Product, ProductListResponse, Category } from "../../types/product";
@@ -34,13 +35,12 @@ export default function ProductsPage() {
 
   const [page, setPage] = useState(1);
 
-  // track active filter count for badge
+  // track active filter count for badge (price range counts as 1)
   const activeCount = [
     search.trim(),
     brand.trim(),
     categoryId,
-    minPrice.trim(),
-    maxPrice.trim(),
+    minPrice.trim() || maxPrice.trim(),
     location.trim(),
     condition,
   ].filter(Boolean).length;
@@ -56,25 +56,24 @@ export default function ProductsPage() {
     setWishlistIds(new Set(getWishlist().map((p) => p.id)));
   }, []);
 
-  // buildQuery reads current component state — called with a page number
-  function buildQuery(p: number) {
+  // Fetch với giá trị filter tường minh — tránh closure stale khi gọi từ chip onRemove
+  async function fetchWithFilters(
+    s: string, b: string, cat: string, minP: string, maxP: string, loc: string, cond: string,
+    p = 1,
+  ) {
     const params = new URLSearchParams();
     params.set("page", String(p));
     params.set("limit", String(LIMIT));
-    if (search.trim()) params.set("search", search.trim());
-    if (brand.trim()) params.set("brand", brand.trim());
-    if (categoryId) params.set("categoryId", categoryId);
-    if (minPrice.trim()) params.set("minPrice", minPrice.trim());
-    if (maxPrice.trim()) params.set("maxPrice", maxPrice.trim());
-    if (location.trim()) params.set("location", location.trim());
-    if (condition) params.set("condition", condition);
-    return `?${params.toString()}`;
-  }
-
-  async function fetchProducts(p: number) {
+    if (s.trim()) params.set("search", s.trim());
+    if (b.trim()) params.set("brand", b.trim());
+    if (cat) params.set("categoryId", cat);
+    if (minP.trim()) params.set("minPrice", minP.trim());
+    if (maxP.trim()) params.set("maxPrice", maxP.trim());
+    if (loc.trim()) params.set("location", loc.trim());
+    if (cond) params.set("condition", cond);
     try {
       setLoading(true);
-      const res = await getProducts(buildQuery(p));
+      const res = await getProducts(`?${params.toString()}`);
       setProducts(res.data);
       setMeta(res.meta);
     } finally {
@@ -82,13 +81,15 @@ export default function ProductsPage() {
     }
   }
 
+  // Load lần đầu
   useEffect(() => {
-    fetchProducts(page);
-  }, [page]);
+    fetchWithFilters("", "", "", "", "", "", "", 1);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function handleApply() {
     setPage(1);
-    fetchProducts(1);
+    fetchWithFilters(search, brand, categoryId, minPrice, maxPrice, location, condition, 1);
   }
 
   function handleReset() {
@@ -99,19 +100,8 @@ export default function ProductsPage() {
     setMaxPrice("");
     setLocation("");
     setCondition("");
-
-    // fetch immediately with cleared params
-    const params = new URLSearchParams();
-    params.set("page", "1");
-    params.set("limit", String(LIMIT));
     setPage(1);
-    setLoading(true);
-    getProducts(`?${params.toString()}`)
-      .then((res) => {
-        setProducts(res.data);
-        setMeta(res.meta);
-      })
-      .finally(() => setLoading(false));
+    fetchWithFilters("", "", "", "", "", "", "", 1);
   }
 
   function handleToggleWishlist(e: React.MouseEvent, product: Product) {
@@ -280,28 +270,46 @@ export default function ProductsPage() {
             {activeCount > 0 && (
               <div className="mb-3 flex flex-wrap gap-2">
                 {search.trim() && (
-                  <Chip label={`"${search.trim()}"`} onRemove={() => { setSearch(""); }} />
+                  <Chip label={`"${search.trim()}"`} onRemove={() => {
+                    setSearch("");
+                    fetchWithFilters("", brand, categoryId, minPrice, maxPrice, location, condition);
+                  }} />
                 )}
                 {categoryId && (
                   <Chip
                     label={categories.find((c) => c.id === categoryId)?.name ?? categoryId}
-                    onRemove={() => setCategoryId("")}
+                    onRemove={() => {
+                      setCategoryId("");
+                      fetchWithFilters(search, brand, "", minPrice, maxPrice, location, condition);
+                    }}
                   />
                 )}
                 {condition && (
-                  <Chip label={conditionLabel(condition)} onRemove={() => setCondition("")} />
+                  <Chip label={conditionLabel(condition)} onRemove={() => {
+                    setCondition("");
+                    fetchWithFilters(search, brand, categoryId, minPrice, maxPrice, location, "");
+                  }} />
                 )}
                 {(minPrice || maxPrice) && (
                   <Chip
                     label={`${minPrice || "0"} – ${maxPrice || "∞"} VND`}
-                    onRemove={() => { setMinPrice(""); setMaxPrice(""); }}
+                    onRemove={() => {
+                      setMinPrice(""); setMaxPrice("");
+                      fetchWithFilters(search, brand, categoryId, "", "", location, condition);
+                    }}
                   />
                 )}
                 {location.trim() && (
-                  <Chip label={location.trim()} onRemove={() => setLocation("")} />
+                  <Chip label={location.trim()} onRemove={() => {
+                    setLocation("");
+                    fetchWithFilters(search, brand, categoryId, minPrice, maxPrice, "", condition);
+                  }} />
                 )}
                 {brand.trim() && (
-                  <Chip label={brand.trim()} onRemove={() => setBrand("")} />
+                  <Chip label={brand.trim()} onRemove={() => {
+                    setBrand("");
+                    fetchWithFilters(search, "", categoryId, minPrice, maxPrice, location, condition);
+                  }} />
                 )}
               </div>
             )}
@@ -331,17 +339,21 @@ export default function ProductsPage() {
                   <div key={p.id} className="relative">
                     <Link href={`/products/${p.id}`}>
                       <div className="cursor-pointer rounded-xl bg-white p-4 shadow transition hover:-translate-y-1 hover:shadow-lg">
-                        {p.images?.[0]?.imageUrl ? (
-                          <img
-                            src={p.images[0].imageUrl}
-                            alt={p.title}
-                            className="h-44 w-full rounded-lg object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-44 items-center justify-center rounded-lg bg-gray-100 text-gray-400 text-sm">
-                            No image
-                          </div>
-                        )}
+                        <div className="relative h-44 w-full overflow-hidden rounded-lg bg-gray-100">
+                          {p.images?.[0]?.imageUrl ? (
+                            <Image
+                              src={p.images[0].imageUrl}
+                              alt={p.title}
+                              fill
+                              className="object-cover"
+                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center text-gray-400 text-sm">
+                              No image
+                            </div>
+                          )}
+                        </div>
 
                         <h2 className="mt-3 line-clamp-2 text-base font-semibold leading-snug">
                           {p.title}
@@ -363,9 +375,28 @@ export default function ProductsPage() {
                           </p>
                         )}
 
-                        <p className="mt-2 font-bold text-blue-600">
-                          {Number(p.price).toLocaleString("vi-VN")} {p.currency}
-                        </p>
+                        {(() => {
+                          const discounted = calcDiscountedPrice(Number(p.price), p.discountPercent);
+                          return discounted ? (
+                            <div className="mt-2">
+                              <div className="flex items-center gap-2">
+                                <p className="font-bold text-blue-600">
+                                  {discounted.toLocaleString("vi-VN")} {p.currency}
+                                </p>
+                                <span className="rounded-full bg-orange-500 px-2 py-0.5 text-xs font-bold text-white">
+                                  -{p.discountPercent}%
+                                </span>
+                              </div>
+                              <p className="text-xs text-gray-400 line-through">
+                                {Number(p.price).toLocaleString("vi-VN")} {p.currency}
+                              </p>
+                            </div>
+                          ) : (
+                            <p className="mt-2 font-bold text-blue-600">
+                              {Number(p.price).toLocaleString("vi-VN")} {p.currency}
+                            </p>
+                          );
+                        })()}
                       </div>
                     </Link>
 
@@ -393,7 +424,11 @@ export default function ProductsPage() {
               <div className="mt-6 flex items-center justify-center gap-3">
                 <button
                   disabled={page <= 1}
-                  onClick={() => setPage((prev) => prev - 1)}
+                  onClick={() => {
+                    const p = page - 1;
+                    setPage(p);
+                    fetchWithFilters(search, brand, categoryId, minPrice, maxPrice, location, condition, p);
+                  }}
                   className="rounded-lg bg-white px-4 py-2 font-semibold shadow disabled:opacity-40"
                 >
                   ← Trước
@@ -403,7 +438,11 @@ export default function ProductsPage() {
                 </span>
                 <button
                   disabled={page >= meta.totalPages}
-                  onClick={() => setPage((prev) => prev + 1)}
+                  onClick={() => {
+                    const p = page + 1;
+                    setPage(p);
+                    fetchWithFilters(search, brand, categoryId, minPrice, maxPrice, location, condition, p);
+                  }}
                   className="rounded-lg bg-white px-4 py-2 font-semibold shadow disabled:opacity-40"
                 >
                   Tiếp →

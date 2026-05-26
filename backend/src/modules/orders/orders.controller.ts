@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { OrdersService } from './orders.service';
@@ -24,16 +24,8 @@ export class OrdersController {
 
     @ApiOperation({ summary: 'Get my orders' })
     @Get('my')
-    findMyOrders(
-        @Req() req: any,
-        @Query('page') page = '1',
-        @Query('limit') limit = '10',
-    ) {
-        return this.ordersService.findMyOrders(
-            req.user.id,
-            Number(page),
-            Number(limit),
-        );
+    findMyOrders(@Req() req: any) {
+        return this.ordersService.findMyOrders(req.user.id);
     }
 
     @ApiOperation({ summary: 'Get order detail' })

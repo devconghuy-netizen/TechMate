@@ -11,8 +11,18 @@ export function submitReview(
   });
 }
 
-export function getSellerReviews(sellerId: string) {
-  return apiFetch<Review[]>(`/reviews/seller/${sellerId}`);
+export async function getProductReviews(productId: string): Promise<Review[]> {
+  const res = await apiFetch<{ data: Review[] }>(`/reviews/products/${productId}`);
+  return res.data ?? [];
+}
+
+export function getProductReviewStats(productId: string) {
+  return apiFetch<ReviewStats>(`/reviews/products/${productId}/stats`);
+}
+
+export async function getSellerReviews(sellerId: string): Promise<Review[]> {
+  const res = await apiFetch<{ data: Review[] }>(`/reviews/seller/${sellerId}`);
+  return res.data ?? [];
 }
 
 export function getSellerReviewStats(sellerId: string) {

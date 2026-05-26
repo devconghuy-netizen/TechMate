@@ -26,13 +26,20 @@ export type Product = {
   condition?: string;
   status?: string;
   location?: string;
+  discountPercent?: number | null;
+  discountCondition?: string | null;
   images?: ProductImage[];
   createdAt: string;
+  orderCount?: number;
 
   seller?: {
     id: string;
     fullName: string;
     avatarUrl?: string | null;
+    bankId?: string | null;
+    bankAccountNumber?: string | null;
+    bankAccountName?: string | null;
+    momoPhone?: string | null;
   };
 
   category?: {

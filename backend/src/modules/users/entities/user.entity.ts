@@ -34,8 +34,32 @@ export class User {
   @Column({ length: 20, nullable: true })
   phone?: string;
 
+  @Column({ name: 'date_of_birth', type: 'date', nullable: true })
+  dateOfBirth?: string;
+
+  @Column({ nullable: true, length: 255 })
+  hometown?: string;
+
+  @Column({ nullable: true, length: 20 })
+  cccd?: string;
+
+  @Column({ name: 'bank_id', nullable: true, length: 20 })
+  bankId?: string;
+
+  @Column({ name: 'bank_account_number', nullable: true, length: 30 })
+  bankAccountNumber?: string;
+
+  @Column({ name: 'bank_account_name', nullable: true, length: 120 })
+  bankAccountName?: string;
+
+  @Column({ name: 'momo_phone', nullable: true, length: 20 })
+  momoPhone?: string;
+
   @Column({ name: 'is_verified', default: false })
   isVerified!: boolean;
+
+  @Column({ name: 'verified_at', nullable: true })
+  verifiedAt?: Date;
 
   @Column({
     type: 'enum',

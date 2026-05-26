@@ -7,6 +7,8 @@ import { Product, ProductStatus } from '../products/entities/product.entity';
 import { Category } from '../categories/entities/category.entity';
 import { Conversation } from '../conversations/entities/conversation.entity';
 import { Message } from '../messages/entities/message.entity';
+import { Order, OrderStatus } from '../orders/entities/order.entity';
+import { Report, ReportStatus } from '../reports/entities/report.entity';
 import { getPagination, buildPaginationMeta } from '../../common/utils/pagination.util';
 
 @Injectable()
@@ -26,6 +28,12 @@ export class AdminService {
 
     @InjectRepository(Message)
     private readonly messageRepository: Repository<Message>,
+
+    @InjectRepository(Order)
+    private readonly orderRepository: Repository<Order>,
+
+    @InjectRepository(Report)
+    private readonly reportRepository: Repository<Report>,
   ) { }
 
   async getUsers(page = 1, limit = 10) {
@@ -141,35 +149,94 @@ export class AdminService {
   }
 
   async getStats() {
-    const [
-      usersCount,
-      productsCount,
-      activeProductsCount,
-      hiddenProductsCount,
-      soldProductsCount,
-      categoriesCount,
-      conversationsCount,
-      messagesCount,
-    ] = await Promise.all([
+    // User counts (all users)
+    const [totalUsers, verifiedUsers] = await Promise.all([
       this.userRepository.count(),
-      this.productRepository.count(),
-      this.productRepository.count({ where: { status: ProductStatus.ACTIVE } }),
-      this.productRepository.count({ where: { status: ProductStatus.HIDDEN } }),
-      this.productRepository.count({ where: { status: ProductStatus.SOLD } }),
-      this.categoryRepository.count(),
-      this.conversationRepository.count(),
-      this.messageRepository.count(),
+      this.userRepository.count({ where: { isVerified: true } }),
     ]);
 
+    // Products — only from verified sellers
+    const productStatusRaw = await this.productRepository
+      .createQueryBuilder('p')
+      .innerJoin('p.seller', 'seller', 'seller.isVerified = :v', { v: true })
+      .select('p.status', 'status')
+      .addSelect('COUNT(*)', 'count')
+      .groupBy('p.status')
+      .getRawMany<{ status: string; count: string }>();
+
+    // Orders — both buyer AND seller must be verified
+    const orderStatusRaw = await this.orderRepository
+      .createQueryBuilder('o')
+      .innerJoin('o.buyer', 'buyer', 'buyer.isVerified = :v', { v: true })
+      .innerJoin('o.seller', 'seller', 'seller.isVerified = :v', { v: true })
+      .select('o.status', 'status')
+      .addSelect('COUNT(*)', 'count')
+      .groupBy('o.status')
+      .getRawMany<{ status: string; count: string }>();
+
+    // Revenue — completed orders between verified users
+    const revenueRaw = await this.orderRepository
+      .createQueryBuilder('o')
+      .innerJoin('o.buyer', 'buyer', 'buyer.isVerified = :v', { v: true })
+      .innerJoin('o.seller', 'seller', 'seller.isVerified = :v', { v: true })
+      .select('COALESCE(SUM(o.price), 0)', 'revenue')
+      .where('o.status = :status', { status: OrderStatus.COMPLETED })
+      .getRawOne<{ revenue: string }>();
+
+    // Misc (unfiltered)
+    const [totalCategories, totalConversations, totalMessages, totalReports, pendingReports] =
+      await Promise.all([
+        this.categoryRepository.count(),
+        this.conversationRepository.count(),
+        this.messageRepository.count(),
+        this.reportRepository.count(),
+        this.reportRepository.count({ where: { status: ReportStatus.PENDING } }),
+      ]);
+
+    // Aggregate product breakdown
+    const productByStatus: Record<string, number> = {};
+    let totalProducts = 0;
+    for (const row of productStatusRaw) {
+      productByStatus[row.status] = Number(row.count);
+      totalProducts += Number(row.count);
+    }
+
+    // Aggregate order breakdown
+    const ordersByStatus: Record<string, number> = {};
+    let totalOrders = 0;
+    let completedOrders = 0;
+    let cancelledOrders = 0;
+    for (const row of orderStatusRaw) {
+      ordersByStatus[row.status] = Number(row.count);
+      totalOrders += Number(row.count);
+      if (row.status === OrderStatus.COMPLETED) completedOrders = Number(row.count);
+      if (row.status === OrderStatus.CANCELLED) cancelledOrders = Number(row.count);
+    }
+
     return {
-      usersCount,
-      productsCount,
-      activeProductsCount,
-      hiddenProductsCount,
-      soldProductsCount,
-      categoriesCount,
-      conversationsCount,
-      messagesCount,
+      // Users
+      totalUsers,
+      verifiedUsers,
+      // Products (verified sellers only)
+      totalProducts,
+      activeProducts: productByStatus[ProductStatus.ACTIVE] ?? 0,
+      pendingProducts: productByStatus[ProductStatus.PENDING] ?? 0,
+      hiddenProducts: productByStatus[ProductStatus.HIDDEN] ?? 0,
+      soldProducts: productByStatus[ProductStatus.SOLD] ?? 0,
+      rejectedProducts: productByStatus[ProductStatus.REJECTED] ?? 0,
+      // Orders (verified buyers + sellers only)
+      totalOrders,
+      completedOrders,
+      cancelledOrders,
+      totalRevenue: Number(revenueRaw?.revenue ?? 0),
+      ordersByStatus,
+      // Reports
+      totalReports,
+      pendingReports,
+      // Misc
+      totalCategories,
+      totalConversations,
+      totalMessages,
     };
   }
 

@@ -75,6 +75,9 @@ export class Report {
   @Column({ name: 'review_note', type: 'text', nullable: true })
   reviewNote?: string;
 
+  @Column({ name: 'notified_at', type: 'timestamptz', nullable: true })
+  notifiedAt?: Date;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt!: Date;
 

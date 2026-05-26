@@ -9,6 +9,8 @@ import { Product } from '../products/entities/product.entity';
 import { Category } from '../categories/entities/category.entity';
 import { Conversation } from '../conversations/entities/conversation.entity';
 import { Message } from '../messages/entities/message.entity';
+import { Order } from '../orders/entities/order.entity';
+import { Report } from '../reports/entities/report.entity';
 
 @Module({
   imports: [
@@ -18,6 +20,8 @@ import { Message } from '../messages/entities/message.entity';
       Category,
       Conversation,
       Message,
+      Order,
+      Report,
     ]),
   ],
   controllers: [AdminController],
